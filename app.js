@@ -261,7 +261,7 @@ function play(a) {
   sel = null;
   if (mode === 'online' && net === 'p2p' && !isHost) {
     if (!sendHost({ type: 'act', pid: me, a })) { toast('和房主的連線中斷了'); return; }
-    busy = true; render(); return;
+    busy = true; actAt = Date.now(); render(); return;
   }
   const r = E.act(G, me, a);
   if (!r.ok) { render(); toast(r.err); return; }
@@ -376,7 +376,7 @@ function makeRelay(cid) {
 }
 
 const TP = (c, k) => 'oasis-evo-v1/' + c + '/' + k;
-let rel = null, guests = {}, beat = 0, lastHost = 0, joinTimer = 0;
+let rel = null, guests = {}, beat = 0, lastHost = 0, joinTimer = 0, lastJson = '', actAt = 0;
 function broadcast() {
   if (!rel || !isHost) return;
   rel.pub(TP(code, 'all'), G ? { type: 'state', json: JSON.stringify(G) } : { type: 'lobby', json: JSON.stringify(lobby) });
@@ -412,7 +412,7 @@ function relayCreate() {
   });
 }
 function relayJoin() {
-  mode = 'online'; me = myUid; isHost = false; G = null;
+  mode = 'online'; me = myUid; isHost = false; G = null; lastJson = '';
   setNote('連線中…');
   rel = makeRelay('oasis-' + myUid + '-');
   rel.ready(8000).then(ok => {
@@ -421,8 +421,10 @@ function relayJoin() {
     rel.sub(TP(code, 'all'), d => {
       if (!d || typeof d !== 'object') return;
       if (d.type === 'err') { if (d.to === myUid) { busy = false; render(); toast(String(d.msg)); } return; }
-      let x; try { x = JSON.parse(d.json); } catch (e) { return; }
       lastHost = Date.now(); setNote('');
+      if (d.json === lastJson) { if (busy && Date.now() - actAt > 5000) { busy = false; render(); toast('動作沒有送達，請再點一次'); } return; }
+      lastJson = d.json;
+      let x; try { x = JSON.parse(d.json); } catch (e) { return; }
       if (x.phase === 'lobby' && !x.players.some(p => p.id === myUid) && x.players.length < 4) sendHost({ type: 'join', name: nick() });
       if (G && G.phase === 'over' && x.phase === 'lobby') return;
       applyRemote(x);
