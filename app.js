@@ -21,7 +21,7 @@ const ICON = {
   sharp: `<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" ${F}/><circle cx="12" cy="12" r="4" fill="#fff"/><circle cx="12" cy="12" r="2.2" ${F}/>`,
   poison: `<path d="M9.5 2.5h5v4.5c3 1.2 5 4 5 7.5a7.5 7.5 0 01-15 0c0-3.5 2-6.3 5-7.5z" ${F}/><path d="M9.5 12.5l5 5M14.5 12.5l-5 5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`,
   pirate: `<path d="M7 21v-8.5L4.5 9.8a1.5 1.5 0 012.2-2l2.3 2.3V4a1.5 1.5 0 013 0v5-6.5a1.5 1.5 0 013 0V9 4a1.5 1.5 0 013 0v5.5-3a1.5 1.5 0 013 0V14c0 4-3 7-7 7z" ${F}/>`,
-  hib: `<path d="M14 3a8.5 8.5 0 100 17.5 7.5 7.5 0 01-.8-15z" ${F}/><path d="M15.5 5.5h4.5l-4.5 4.5h4.5" ${P}/>`,
+  hib: `<path d="M13 3a9 9 0 1 0 8 12.5A7.5 7.5 0 0 1 13 3z" ${F}/><path d="M15 4h4l-4 4h4" ${P}/>`,
   fat: `<path d="M12 2.5c-3.2 5-6.5 8.2-6.5 12.3a6.5 6.5 0 0013 0c0-4.1-3.3-7.3-6.5-12.3z" ${F}/><ellipse cx="9.6" cy="14.5" rx="1.5" ry="2.6" fill="#fff8"/>`,
   comm: `<path d="M3 4h11a2 2 0 012 2v5a2 2 0 01-2 2H8l-3.5 3v-3H3a2 2 0 01-2-2V6a2 2 0 012-2z" ${F}/><path d="M18 9h3a2 2 0 012 2v5a2 2 0 01-2 2h-1v3l-3.5-3H12a2 2 0 01-2-2v-1" ${P}/>`,
   coop: `<circle cx="8.5" cy="12" r="5.5" ${P} stroke-width="2.6"/><circle cx="15.5" cy="12" r="5.5" ${P} stroke-width="2.6"/>`,
@@ -112,7 +112,7 @@ function tags(D) {
 }
 function traitInfo(t) {
   const D = E.T[t];
-  $('sheetIn').innerHTML = `<div class="infoPic sym" style="--c:${D.col}">${icon(t)}<span class="infoName" style="background:${D.col}">${esc(D.name)}</span></div>
+  $('sheetIn').innerHTML = `<div class="infoPic" style="background-image:url(${art(t)})"><span class="infoName" style="background:${D.col}">${icon(t)}${esc(D.name)}</span></div>
     ${tags(D)}
     <div class="brief"><small>簡要</small>${esc(D.short)}</div>
     <div class="detail"><small>詳細說明</small>${esc(D.txt)}</div>
@@ -304,14 +304,14 @@ const art = t => `art/${t}.jpg?v=2`;
 function half(t, bottom) {
   const D = E.T[t];
   return `<div class="half ${bottom ? 'b' : ''}" style="--c:${D.col}">
-    <div class="art sym">${icon(t)}${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
+    <div class="art pic" style="background-image:url(${art(t)})">${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
     <h4>${esc(D.name)}</h4></div>`;
 }
 function cardHtml(cd) {
   const C = E.card(cd), D = E.T[C.t];
   if (C.b) return `<div class="card dual ${sel === cd ? 'sel' : ''}" data-c="${cd}">${half(C.t)}<div class="or">或</div>${half(C.b, true)}</div>`;
   return `<div class="card ${sel === cd ? 'sel' : ''}" data-c="${cd}" style="--c:${D.col}">
-    <div class="art sym big">${icon(C.t)}${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
+    <div class="art pic big" style="background-image:url(${art(C.t)})">${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
     <h4>${esc(D.name)}</h4><p>${esc(D.short)}</p></div>`;
 }
 
