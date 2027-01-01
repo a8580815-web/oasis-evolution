@@ -253,15 +253,15 @@ $('btnMain').onclick = () => {
   play({ type: 'pass' });
 };
 $('btnQuit').onclick = () => sheet('要離開遊戲嗎？', mode === 'online' ? '你可以用同一個房間代碼再回來。' : '目前的對局會消失。', [{ label: '離開', cls: 'hot', fn: quit }]);
-function quit() { clearTimeout(aiTimer); if (unsub) { try { unsub(); } catch (e) {} unsub = null; } if (peer) { try { peer.destroy(); } catch (e) {} peer = null; } conns = []; hostConn = null; isHost = false; G = null; lobby = null; mode = 'local'; show('home'); }
+function quit() { clearTimeout(aiTimer); if (unsub) { try { unsub(); } catch (e) {} unsub = null; } if (rel) { try { rel.close(); } catch (e) {} rel = null; } clearInterval(beat); clearTimeout(joinTimer); guests = {}; isHost = false; G = null; lobby = null; mode = 'local'; show('home'); }
 function toast(m) { $('barMsg').textContent = m; }
 
 // ---------- 執行動作 ----------
 function play(a) {
   sel = null;
   if (mode === 'online' && net === 'p2p' && !isHost) {
-    if (!hostConn || !hostConn.open) { toast('和房主的連線中斷了'); return; }
-    hostConn.send({ type: 'act', pid: me, a }); busy = true; render(); return;
+    if (!sendHost({ type: 'act', pid: me, a })) { toast('和房主的連線中斷了'); return; }
+    busy = true; render(); return;
   }
   const r = E.act(G, me, a);
   if (!r.ok) { render(); toast(r.err); return; }
@@ -295,8 +295,8 @@ function showOver() {
 }
 
 // ---------- 線上連線 ----------
-// net = 'db'：在 Claude 裡用內建同步；'p2p'：獨立網頁用點對點連線（房主的瀏覽器當主機）
-let net = null, peer = null, conns = [], hostConn = null, isHost = false;
+// net = 'db'：在 Claude 裡用內建同步；'p2p'：獨立網頁，經公開轉送伺服器連線（房主的瀏覽器當主機）
+let net = null, isHost = false;
 const ref = () => db.doc('rooms/' + code);
 
 function push() {
@@ -305,10 +305,6 @@ function push() {
     busy = true;
     ref().set({ json: JSON.stringify(G), v: G.v }).then(() => { busy = false; }).catch(() => { busy = false; toast('同步失敗，請稍候再試'); });
   } else if (net === 'p2p' && isHost) broadcast();
-}
-function broadcast() {
-  const msg = G ? { type: 'state', json: JSON.stringify(G) } : { type: 'lobby', json: JSON.stringify(lobby) };
-  conns.forEach(c => { try { if (c.open) c.send(msg); } catch (e) {} });
 }
 function applyRemote(d) {
   if (d.phase === 'lobby') { lobby = d; show('lobby'); renderLobby(); return; }
@@ -327,70 +323,122 @@ function listen() {
   }, () => toast('連線中斷'));
 }
 
-// ----- 點對點（PeerJS）-----
-function loadPeer() {
-  if (window.Peer) return Promise.resolve();
-  const srcs = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
-  const one = src => new Promise((ok, no) => {
-    const sc = document.createElement('script');
-    sc.src = src; sc.onload = ok; sc.onerror = () => { sc.remove(); no(new Error('load')); };
-    document.head.appendChild(sc);
-  });
-  return one(srcs[0]).catch(() => one(srcs[1]));
+// ----- 轉送連線（MQTT over WebSocket，同時連多台公開伺服器，訊息去重）-----
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const enc = new TextEncoder(), dec = new TextDecoder();
+function mqStr(s) { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; }
+function mqLen(n) { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return o; }
+function mqPkt(h, body) { const a = new Uint8Array(1 + mqLen(body.length).length + body.length); const l = mqLen(body.length); a[0] = h; a.set(l, 1); a.set(body, 1 + l.length); return a; }
+function mqConn(url, cid, onMsg, subs) {
+  const st = { ws: null, ok: false, dead: false, ping: 0, buf: new Uint8Array(0) };
+  function open() {
+    if (st.dead) return;
+    let ws; try { ws = new WebSocket(url, 'mqtt'); } catch (e) { return; }
+    st.ws = ws; ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      const body = [...mqStr('MQTT'), 4, 2, 0, 30, ...mqStr(cid + Math.random().toString(36).slice(2, 6))];
+      ws.send(mqPkt(0x10, body));
+    };
+    ws.onmessage = ev => {
+      const inc = new Uint8Array(ev.data), b = new Uint8Array(st.buf.length + inc.length);
+      b.set(st.buf); b.set(inc, st.buf.length); st.buf = b;
+      for (;;) {
+        if (st.buf.length < 2) break;
+        let mul = 1, len = 0, i = 1, byte;
+        do { if (i >= st.buf.length) return; byte = st.buf[i++]; len += (byte & 127) * mul; mul *= 128; } while (byte & 128);
+        if (st.buf.length < i + len) break;
+        const type = st.buf[0] >> 4, qos = (st.buf[0] >> 1) & 3, p = st.buf.slice(i, i + len);
+        st.buf = st.buf.slice(i + len);
+        if (type === 2) { st.ok = true; subs().forEach(t => sub(t)); clearInterval(st.ping); st.ping = setInterval(() => { try { ws.send(new Uint8Array([0xC0, 0])); } catch (e) {} }, 20000); }
+        else if (type === 3) { const tl = (p[0] << 8) | p[1]; const topic = dec.decode(p.slice(2, 2 + tl)); const off = 2 + tl + (qos ? 2 : 0); try { onMsg(topic, JSON.parse(dec.decode(p.slice(off)))); } catch (e) {} }
+      }
+    };
+    ws.onclose = () => { st.ok = false; clearInterval(st.ping); if (!st.dead) setTimeout(open, 2000); };
+    ws.onerror = () => {};
+  }
+  let pid = 1;
+  function sub(t) { if (!st.ok) return; pid = pid % 60000 + 1; st.ws.send(mqPkt(0x82, [pid >> 8, pid & 255, ...mqStr(t), 0])); }
+  function pub(t, obj) { if (!st.ok) return false; const pl = enc.encode(JSON.stringify(obj)); const body = new Uint8Array([...mqStr(t), ...pl]); try { st.ws.send(mqPkt(0x30, body)); return true; } catch (e) { return false; } }
+  open();
+  return { pub, sub, get ok() { return st.ok; }, close() { st.dead = true; clearInterval(st.ping); try { st.ws.send(new Uint8Array([0xE0, 0])); st.ws.close(); } catch (e) {} } };
 }
-const PID = c => 'oasis-evolution-room-' + c;
-function hostRecv(c, d) {
+function makeRelay(cid) {
+  const topics = [], seen = [], handlers = {};
+  const onMsg = (t, m) => { if (!m || !m.mid || seen.includes(m.mid)) return; seen.push(m.mid); if (seen.length > 300) seen.shift(); (handlers[t] || []).forEach(f => f(m)); };
+  const cs = BROKERS.map(u => mqConn(u, cid, onMsg, () => topics));
+  return {
+    sub(t, f) { (handlers[t] = handlers[t] || []).push(f); if (!topics.includes(t)) { topics.push(t); cs.forEach(c => c.sub(t)); } },
+    pub(t, m) { m.mid = Math.random().toString(36).slice(2) + Date.now().toString(36); let n = 0; cs.forEach(c => { if (c.pub(t, m)) n++; }); return n > 0; },
+    get up() { return cs.filter(c => c.ok).length; },
+    ready(ms) { return new Promise(ok => { const t0 = Date.now(); const k = setInterval(() => { if (this.up || Date.now() - t0 > ms) { clearInterval(k); ok(this.up > 0); } }, 150); }); },
+    close() { cs.forEach(c => c.close()); }
+  };
+}
+
+const TP = (c, k) => 'oasis-evo-v1/' + c + '/' + k;
+let rel = null, guests = {}, beat = 0, lastHost = 0, joinTimer = 0;
+function broadcast() {
+  if (!rel || !isHost) return;
+  rel.pub(TP(code, 'all'), G ? { type: 'state', json: JSON.stringify(G) } : { type: 'lobby', json: JSON.stringify(lobby) });
+}
+function hostRecv(d) {
   if (!d || typeof d !== 'object') return;
+  const pid = String(d.from || '').slice(0, 40);
+  if (!pid) return;
   if (d.type === 'join') {
-    c.pid = String(d.id).slice(0, 40);
-    if (!G && lobby && !lobby.players.some(x => x.id === c.pid) && lobby.players.length < 4) {
-      lobby.players.push({ id: c.pid, name: String(d.name || '玩家').slice(0, 10) }); lobby.v++;
+    guests[pid] = Date.now();
+    if (!G && lobby && !lobby.players.some(x => x.id === pid) && lobby.players.length < 4) {
+      lobby.players.push({ id: pid, name: String(d.name || '玩家').slice(0, 10) }); lobby.v++;
       renderLobby();
     }
     broadcast();
   } else if (d.type === 'act' && G) {
-    if (c.pid !== d.pid || cur().id !== d.pid) return;
-    const r = E.act(G, d.pid, d.a);
-    if (r.ok) afterChange(); else try { c.send({ type: 'err', msg: r.err }); } catch (e) {}
-  }
+    if (d.pid !== pid || cur().id !== pid) return;
+    const r = E.act(G, pid, d.a);
+    if (r.ok) afterChange(); else rel.pub(TP(code, 'all'), { type: 'err', to: pid, msg: r.err });
+  } else if (d.type === 'sync') broadcast();
 }
-async function p2pCreate() {
-  try { await loadPeer(); } catch (e) { return setNote('連線元件載入失敗，請檢查網路'); }
-  code = mkCode(); mode = 'online'; me = myUid; isHost = true; G = null;
-  peer = new Peer(PID(code));
-  peer.on('open', () => {
+function relayCreate() {
+  code = mkCode(); mode = 'online'; me = myUid; isHost = true; G = null; guests = {};
+  setNote('建立房間中…');
+  rel = makeRelay('oasis-' + myUid + '-');
+  rel.ready(8000).then(ok => {
+    if (!ok) { setNote('連不上連線伺服器，請換個網路（例如手機網路）再試'); rel.close(); rel = null; mode = 'local'; return; }
+    setNote('');
+    rel.sub(TP(code, 'host'), hostRecv);
     lobby = { phase: 'lobby', host: myUid, players: [{ id: myUid, name: nick() }], v: 1 };
     show('lobby'); renderLobby();
-  });
-  peer.on('connection', c => {
-    conns.push(c);
-    c.on('data', d => hostRecv(c, d));
-    c.on('close', () => { conns = conns.filter(x => x !== c); });
-  });
-  peer.on('error', e => {
-    if (e.type === 'unavailable-id') { try { peer.destroy(); } catch (x) {} p2pCreate(); }
-    else setNote('連線錯誤：' + (e.type || '未知'));
+    clearInterval(beat); beat = setInterval(broadcast, 4000);
   });
 }
-async function p2pJoin() {
-  try { await loadPeer(); } catch (e) { return setNote('連線元件載入失敗，請檢查網路'); }
+function relayJoin() {
   mode = 'online'; me = myUid; isHost = false; G = null;
   setNote('連線中…');
-  peer = new Peer();
-  peer.on('open', () => {
-    hostConn = peer.connect(PID(code), { reliable: true });
-    hostConn.on('open', () => { setNote(''); hostConn.send({ type: 'join', id: myUid, name: nick() }); });
-    hostConn.on('data', d => {
+  rel = makeRelay('oasis-' + myUid + '-');
+  rel.ready(8000).then(ok => {
+    if (!ok) { setNote('連不上連線伺服器，請換個網路（例如手機網路）再試'); rel.close(); rel = null; mode = 'local'; return; }
+    lastHost = 0;
+    rel.sub(TP(code, 'all'), d => {
       if (!d || typeof d !== 'object') return;
-      if (d.type === 'err') { busy = false; render(); toast(String(d.msg)); return; }
+      if (d.type === 'err') { if (d.to === myUid) { busy = false; render(); toast(String(d.msg)); } return; }
       let x; try { x = JSON.parse(d.json); } catch (e) { return; }
+      lastHost = Date.now(); setNote('');
+      if (x.phase === 'lobby' && !x.players.some(p => p.id === myUid) && x.players.length < 4) sendHost({ type: 'join', name: nick() });
       if (G && G.phase === 'over' && x.phase === 'lobby') return;
       applyRemote(x);
     });
-    hostConn.on('close', () => { toast('房主離線了'); setNote('房主離線了'); });
+    setTimeout(() => sendHost({ type: 'join', name: nick() }), 600);
+    clearInterval(beat);
+    beat = setInterval(() => {
+      if (!lastHost) return;
+      if (Date.now() - lastHost > 15000) toast('和房主的連線不穩，重新同步中…');
+      sendHost({ type: 'sync' });
+    }, 6000);
+    clearTimeout(joinTimer);
+    joinTimer = setTimeout(() => { if (!lastHost && mode === 'online') setNote('找不到這個房間：請確認代碼，並請房主保持遊戲開著'); }, 9000);
   });
-  peer.on('error', e => setNote(e.type === 'peer-unavailable' ? '找不到這個房間，請確認代碼，或請房主保持遊戲開著' : '連線錯誤：' + (e.type || '未知')));
 }
+function sendHost(m) { if (!rel) return false; m.from = myUid; return rel.pub(TP(code, 'host'), m); }
 
 function setNote(m) { $('onlineNote').textContent = m; }
 const CH = 'ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -398,7 +446,7 @@ const mkCode = () => Array.from({ length: 4 }, () => CH[Math.floor(Math.random()
 
 $('btnCreate').onclick = async () => {
   save('oasis-nick', $('nick').value.trim());
-  if (net === 'p2p') return p2pCreate();
+  if (net === 'p2p') return relayCreate();
   if (!db || !myUid) return setNote('線上房間需要登入 Claude 才能使用。');
   code = mkCode(); mode = 'online'; me = myUid;
   lobby = { phase: 'lobby', host: myUid, players: [{ id: myUid, name: nick() }], v: 1 };
@@ -409,7 +457,7 @@ $('btnJoin').onclick = async () => {
   save('oasis-nick', $('nick').value.trim());
   code = $('codeIn').value.trim().toUpperCase();
   if (code.length !== 4) return setNote('請輸入 4 個字母的房間代碼');
-  if (net === 'p2p') return p2pJoin();
+  if (net === 'p2p') return relayJoin();
   if (!db || !myUid) return setNote('線上房間需要登入 Claude 才能使用。');
   mode = 'online'; me = myUid;
   let snap;
