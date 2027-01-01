@@ -4,25 +4,25 @@
 
   // need：食量增加；pair：放在自己兩隻動物之間；foe：只能放在別人的動物上
   const TRAITS = [
-    { id: 'carn', name: '肉食', col: '#c2452d', need: 1, txt: '進食時可以不拿紅色食物，改為獵食任一隻動物（別人或自己的）。成功吃掉牠得 2 個藍色食物。每回合一次；已吃飽且沒有空脂肪時不能獵食。' },
-    { id: 'giant', name: '巨化', col: '#6d4c8f', need: 1, txt: '只有巨化的肉食動物能獵食牠。' },
-    { id: 'para', name: '寄生蟲', col: '#5a5a2e', need: 2, foe: true, txt: '只能放在別人的動物上。' },
-    { id: 'swim', name: '水生', col: '#2b7fa6', need: 0, txt: '只有水生肉食動物能獵食牠；水生肉食動物也只能獵食水生動物。' },
-    { id: 'run', name: '敏捷', col: '#d08a2e', need: 0, txt: '被肉食動物攻擊時擲 1 顆骰子：4、5、6 逃脫成功。失敗後仍可發動「斷尾」。' },
-    { id: 'mimic', name: '擬態', col: '#8a6fb0', need: 0, txt: '每回合一次，被攻擊時可把攻擊目標轉移到自己另一隻合法、可被這隻肉食動物攻擊的動物。' },
-    { id: 'scav', name: '腐食', col: '#6b6b6b', need: 0, txt: '場上任何肉食動物獵食成功時，得 1 個藍色食物（需未吃飽或有空脂肪）。每次只有 1 隻腐食動物發動，依玩家順位先到先得。肉食動物不能有腐食。' },
-    { id: 'tail', name: '斷尾', col: '#a0522d', need: 0, txt: '被攻擊時丟掉這隻動物身上任意 1 張性狀（含斷尾本身或互動性狀），獵食立即失敗。攻擊方得 1 個藍色食物，且仍算已獵食過。' },
-    { id: 'trample', name: '踐踏', col: '#7a8c3c', need: 0, txt: '每次輪到你時，可以從中央移除 1 個紅色食物，不佔用拿食物或獵食的動作。' },
-    { id: 'burrow', name: '穴居', col: '#8c5a3c', need: 0, txt: '已吃飽時，肉食動物不能攻擊牠。吃飽後仍可把食物存進空的脂肪組織。' },
-    { id: 'camo', name: '偽裝', col: '#4f8a3c', need: 0, txt: '肉食動物必須有「銳目」才能攻擊牠。' },
-    { id: 'sharp', name: '銳目', col: '#b5782a', need: 0, txt: '可以無視對方的「偽裝」進行獵食。' },
-    { id: 'poison', name: '毒液', col: '#7b3fa0', need: 0, txt: '吃掉牠的肉食動物中毒，在本回合滅絕階段死亡。' },
-    { id: 'pirate', name: '掠奪', col: '#9c3b3b', need: 0, txt: '輪到你時，從任一隻未吃飽的動物身上偷 1 個食物（紅或藍，不能偷脂肪），不佔用拿食物的動作。每回合一次；已吃飽且沒有空脂肪時不能用。' },
-    { id: 'hib', name: '冬眠', col: '#3c6f8c', need: 0, txt: '進食階段可以冬眠，立刻視為吃飽。不能連續兩回合使用，也不能在最後一回合使用。' },
-    { id: 'fat', name: '脂肪組織', col: '#c79a3a', need: 0, txt: '吃飽後還能再存 1 個脂肪（黃色），可以疊加多張。輪到你時可以燃燒脂肪換成藍色食物。' },
-    { id: 'comm', name: '溝通', col: '#2f8f6f', need: 0, pair: true, txt: '放在自己兩隻動物之間。其中一隻從中央拿到紅色食物時，另一隻也從中央拿 1 個紅色食物。' },
-    { id: 'coop', name: '合作', col: '#2f7f9f', need: 0, pair: true, txt: '放在自己兩隻動物之間。其中一隻得到食物時，另一隻得到 1 個藍色食物。燃燒脂肪不會觸發。' },
-    { id: 'sym', name: '共生', col: '#4b6b9b', need: 0, pair: true, txt: '放在自己兩隻動物之間，一隻是宿主、一隻是共生者。宿主吃飽前，共生者不能取得食物；宿主活著時，共生者不能被獵食。' }
+    { id: 'carn', name: '肉食', col: '#c2452d', need: 1, use: '每回合一次', short: '不拿食物，改獵食一隻動物；成功得 2 個藍色食物。', txt: '只能在自己的進食輪使用，每回合限一次。使用時本輪不能從中央拿紅色食物，改為選一隻動物（別人的或自己的另一隻）獵食；成功就吃掉牠，在肉食動物身上放 2 個藍色食物。被吃掉的動物連同所有性狀進入牠主人的棄牌堆。已吃飽且脂肪組織都存滿時不能獵食；中央沒有食物時仍可獵食。肉食動物不能同時擁有腐食。' },
+    { id: 'giant', name: '巨化', col: '#6d4c8f', need: 1, use: '持續', short: '只有巨化的肉食動物能獵食牠。', txt: '有巨化的動物，只有同樣有巨化的肉食動物才能獵食牠。巨化肉食動物可以獵食巨化和一般動物。食量 +1。' },
+    { id: 'para', name: '寄生蟲', col: '#5a5a2e', need: 2, foe: true, use: '持續', short: '只能放在別人的動物上，讓牠食量 +2。', txt: '唯一可以放在其他玩家動物身上的性狀。那隻動物的食量 +2，計分時也會多 2 分（加給那隻動物的主人）。被斷尾可以丟掉。' },
+    { id: 'swim', name: '水生', col: '#2b7fa6', need: 0, use: '持續', short: '水生只和水生互相獵食。', txt: '只有水生肉食動物可以獵食水生動物；水生肉食動物也不能獵食沒有水生的動物。' },
+    { id: 'run', name: '敏捷', col: '#d08a2e', need: 0, use: '被攻擊時', short: '被攻擊時擲骰，4–6 點逃脫。', txt: '每次被獵食時擲 1 顆骰子：1–3 點獵食成功；4–6 點逃脫，獵食失敗，而且那隻肉食動物本回合不能再獵食其他動物。逃脫失敗後仍可以接著發動斷尾。' },
+    { id: 'mimic', name: '擬態', col: '#8a6fb0', need: 0, use: '每回合一次', short: '被攻擊時，把攻擊轉給自己另一隻動物。', txt: '被獵食時，主人可以選擇自己面前另一隻動物，改成被獵食的對象。那隻動物必須是這隻肉食動物可以合法獵食的。進食階段限用一次。' },
+    { id: 'scav', name: '腐食', col: '#6b6b6b', need: 0, use: '持續', short: '有動物被獵食成功時，得 1 個藍色食物。', txt: '每次有肉食動物獵食成功，從那隻肉食動物的主人開始依玩家順序檢查，第一位擁有腐食動物的玩家，讓其中一隻腐食動物得到 1 個藍色食物（每次只有一隻腐食動物能吃）。不能放在肉食動物身上。' },
+    { id: 'tail', name: '斷尾', col: '#a0522d', need: 0, use: '被攻擊時', short: '被攻擊時丟 1 張性狀，獵食失敗。', txt: '被獵食時，主人丟掉這隻動物身上任意 1 張性狀（可以是斷尾本身、互動性狀或寄生蟲），獵食立即失敗。攻擊的肉食動物得到 1 個藍色食物，而且本回合不能再獵食其他動物。' },
+    { id: 'trample', name: '踐踏', col: '#7a8c3c', need: 0, use: '每輪一次', short: '移除中央 1 個紅色食物，不佔動作。', txt: '每次輪到你時，可以把中央 1 個紅色食物移除（丟回供應區），用來讓對手挨餓。不佔用拿食物或獵食的動作。' },
+    { id: 'burrow', name: '穴居', col: '#8c5a3c', need: 0, use: '持續', short: '吃飽後不會被獵食。', txt: '動物處於「已吃飽」狀態時，肉食動物不能獵食牠（還沒吃飽前仍會被攻擊）。吃飽後如果還有空的脂肪組織，仍可以繼續拿食物存脂肪。' },
+    { id: 'camo', name: '偽裝', col: '#4f8a3c', need: 0, use: '持續', short: '只有銳目肉食動物能獵食牠。', txt: '肉食動物必須同時擁有「銳目」，才能獵食有偽裝的動物。' },
+    { id: 'sharp', name: '銳目', col: '#b5782a', need: 0, use: '持續', short: '可以獵食有偽裝的動物。', txt: '擁有銳目的肉食動物，可以無視對方的偽裝進行獵食。' },
+    { id: 'poison', name: '毒液', col: '#7b3fa0', need: 0, use: '持續', short: '吃掉牠的肉食動物，在滅絕階段死亡。', txt: '有毒液的動物被獵食成功時，吃掉牠的肉食動物會中毒，在本回合滅絕階段死亡並丟掉。毒液動物本身還是會被吃掉。' },
+    { id: 'pirate', name: '掠奪', col: '#9c3b3b', need: 0, use: '每回合一次', short: '從未吃飽的動物身上偷 1 個食物，不佔動作。', txt: '輪到你時，從場上一隻還沒吃飽的動物（包含自己的）身上拿走 1 個紅色或藍色食物（不能偷脂肪）。不佔用拿食物或獵食的動作。進食階段限用一次；已吃飽且脂肪存滿的動物不能掠奪。' },
+    { id: 'hib', name: '冬眠', col: '#3c6f8c', need: 0, use: '每回合一次', short: '立刻視為吃飽。', txt: '進食階段可以選擇冬眠，立刻成為吃飽狀態，不佔用拿食物或獵食的動作。只要還沒吃飽就能用。不能連續兩回合使用，遊戲最後一回合也不能使用。' },
+    { id: 'fat', name: '脂肪組織', col: '#c79a3a', need: 0, use: '持續', short: '吃飽後再存 1 個脂肪，之後可燃燒成食物。', txt: '可以疊加多張。動物吃飽後若脂肪組織還有空位，仍可繼續拿食物，存成黃色脂肪（每張 1 個）；脂肪會留到下一回合。輪到你時，可以不拿食物、不獵食，改成把一隻動物的脂肪燃燒，換成藍色食物。燃燒脂肪不算「得到食物」，不會觸發合作或被掠奪。' },
+    { id: 'comm', name: '溝通', col: '#2f8f6f', need: 0, pair: true, use: '互動・每輪一次', short: '一隻拿到紅色食物，另一隻也拿 1 個紅色。', txt: '放在自己兩隻動物之間。每當其中一隻從中央拿到紅色食物，另一隻也可以從中央拿 1 個紅色食物（中央要還有）。同一對動物間不能有重複的互動性狀。' },
+    { id: 'coop', name: '合作', col: '#2f7f9f', need: 0, pair: true, use: '互動・每輪一次', short: '一隻得到食物，另一隻得 1 個藍色。', txt: '放在自己兩隻動物之間。每當其中一隻得到紅色或藍色食物，另一隻也得到 1 個藍色食物。燃燒脂肪不會觸發。' },
+    { id: 'sym', name: '共生', col: '#4b6b9b', need: 0, pair: true, use: '互動・持續', short: '宿主吃飽前共生者不能吃；宿主活著時共生者不會被獵食。', txt: '放在自己兩隻動物之間，選一隻當「宿主」（代表）。宿主還沒吃飽前，另一隻（共生者）不能得到食物。只要共生存在，肉食動物想獵食這一對時只能選宿主。' }
   ];
   const T = {};
   TRAITS.forEach(t => (T[t.id] = t));
@@ -69,8 +69,9 @@
   const hosts = (s, a) => linksOf(s, a, 'sym').filter(l => l.b === a.id).map(l => animal(s, l.a)).filter(Boolean);
   const hostsFull = (s, a) => hosts(s, a).every(full);
   const canGet = (s, a) => space(a) > 0 && hostsFull(s, a);
+  function ev(s, k, pid, a, t) { s.evn = (s.evn || 0) + 1; (s.ev = s.ev || []).push({ n: s.evn, k, pid, a, t, ph: s.phase }); if (s.ev.length > 30) s.ev.shift(); }
   function log(s, m, p) { s.log.push(m); if (s.log.length > 60) s.log.shift(); if (p) { p.acts.push(m); if (p.acts.length > 12) p.acts.shift(); } }
-  function newAnimal(s) { return { id: 'a' + s.nextId++, traits: [], food: 0, fat: 0, hib: false, lastHib: -9, carnUsed: false, pirUsed: false, trUsed: false, mimUsed: false, poison: false }; }
+  function newAnimal(s) { return { id: 'a' + s.nextId++, traits: [], food: 0, blue: 0, fat: 0, hib: false, lastHib: -9, carnUsed: false, pirUsed: false, trUsed: false, mimUsed: false, poison: false }; }
   function draw(s, p, n) { for (let i = 0; i < n && s.deck.length; i++) p.hand.push(s.deck.pop()); }
   const label = (s, a) => { const p = owner(s, a.id); return `${p.name} 的動物 ${p.an.indexOf(a) + 1}`; };
 
@@ -139,19 +140,19 @@
     return '';
   }
   function actDev(s, p, a) {
-    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 跳過`, p); nextDev(s); return OK; }
+    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 跳過`, p); ev(s, 'pass', p.id); nextDev(s); return OK; }
     const c = a.card, i = p.hand.indexOf(c);
     if (i < 0) return err('手上沒有這張牌');
     if (a.type === 'animal') {
       p.hand.splice(i, 1); p.an.push(newAnimal(s));
-      log(s, `${p.name} 出了一隻新動物`, p);
+      log(s, `${p.name} 出了一隻新動物`, p); ev(s, 'animal', p.id, p.an[p.an.length - 1].id);
     } else if (a.type === 'trait') {
       const e = canTrait(s, p, c, a);
       if (e) return err(e);
       p.hand.splice(i, 1);
       const t = sideOf(c, a.side);
-      if (T[t].pair) { p.links.push({ t, a: a.an, b: a.an2 }); log(s, `${p.name} 讓兩隻動物「${T[t].name}」`, p); }
-      else { animal(s, a.an).traits.push(t); log(s, T[t].foe ? `${p.name} 在 ${owner(s, a.an).name} 的動物身上放了「寄生蟲」` : `${p.name} 的動物 ${p.an.indexOf(animal(s, a.an)) + 1} 演化出「${T[t].name}」`, p); }
+      if (T[t].pair) { p.links.push({ t, a: a.an, b: a.an2 }); ev(s, 'trait', p.id, a.an, a.an2); log(s, `${p.name} 讓兩隻動物「${T[t].name}」`, p); }
+      else { animal(s, a.an).traits.push(t); ev(s, T[t].foe ? 'para' : 'trait', p.id, a.an); log(s, T[t].foe ? `${p.name} 在 ${owner(s, a.an).name} 的動物身上放了「寄生蟲」` : `${p.name} 的動物 ${p.an.indexOf(animal(s, a.an)) + 1} 演化出「${T[t].name}」`, p); }
     } else return err('不明的動作');
     if (!p.hand.length) p.passed = true;
     nextDev(s);
@@ -173,7 +174,7 @@
     s.phase = 'feed';
     s.players.forEach(p => {
       p.passed = false;
-      p.an.forEach(a => { a.food = 0; a.hib = false; a.carnUsed = false; a.pirUsed = false; a.trUsed = false; a.mimUsed = false; a.poison = false; });
+      p.an.forEach(a => { a.food = 0; a.blue = 0; a.hib = false; a.carnUsed = false; a.pirUsed = false; a.trUsed = false; a.mimUsed = false; a.poison = false; });
     });
     s.turn = s.first; s.mainDone = false;
     if (!hasAction(s, s.players[s.turn])) nextFeed(s, true);
@@ -182,7 +183,7 @@
   // ---------- 得到食物（含溝通、合作連鎖） ----------
   function give(s, a, kind, used) {
     if (!canGet(s, a)) return false;
-    if (!full(a)) a.food++; else a.fat++;
+    if (!full(a)) { a.food++; if (kind === 'blue') a.blue++; } else a.fat++;
     const p = owner(s, a.id);
     p.links.forEach((l, i) => {
       if (used.has(i) || (l.a !== a.id && l.b !== a.id)) return;
@@ -227,7 +228,7 @@
   function hasAction(s, p) { return !p.passed && (mainOpts(s, p) || freeOpts(s, p)); }
 
   function actFeed(s, p, a) {
-    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 結束進食`, p); nextFeed(s); return OK; }
+    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 結束進食`, p); ev(s, 'pass', p.id); nextFeed(s); return OK; }
     if (a.type === 'end') { if (!s.mainDone) return err('還沒行動，要結束請按「結束進食」'); nextFeed(s); return OK; }
     const an = p.an.find(x => x.id === a.an);
     if (!an) return err('請選擇你的動物');
@@ -235,30 +236,30 @@
       if (!canTake(s, an)) return err('這隻動物現在不能拿食物');
       s.oasis--; give(s, an, 'red', new Set());
       s.mainDone = true;
-      log(s, `${label(s, an)} 從中央拿了 1 個紅色食物`, p);
+      log(s, `${label(s, an)} 從中央拿了 1 個紅色食物`, p); ev(s, 'take', p.id, an.id);
     } else if (a.type === 'burn') {
       if (!canBurn(s, an)) return err('現在不能燃燒脂肪');
-      let n = 0; while (an.fat > 0 && !full(an)) { an.fat--; an.food++; n++; }
+      let n = 0; while (an.fat > 0 && !full(an)) { an.fat--; an.food++; an.blue++; n++; }
       s.mainDone = true;
-      log(s, `${label(s, an)} 燃燒 ${n} 個脂肪`, p);
+      log(s, `${label(s, an)} 燃燒 ${n} 個脂肪`, p); ev(s, 'burn', p.id, an.id);
     } else if (a.type === 'hib') {
       if (!canHib(s, an)) return err('現在不能冬眠');
       an.hib = true; an.lastHib = s.round;
-      log(s, `${label(s, an)} 進入冬眠`, p);
+      log(s, `${label(s, an)} 進入冬眠`, p); ev(s, 'hib', p.id, an.id);
     } else if (a.type === 'pirate') {
       if (!pirTargets(s, an).some(x => x.an === a.tan)) return err('不能掠奪這隻動物');
       const t = animal(s, a.tan);
-      an.pirUsed = true; t.food--; give(s, an, 'blue', new Set());
-      log(s, `${label(s, an)} 從 ${label(s, t)} 身上掠奪了 1 個食物`, p);
+      an.pirUsed = true; t.food--; if (t.blue > t.food) t.blue = t.food; give(s, an, 'blue', new Set());
+      log(s, `${label(s, an)} 從 ${label(s, t)} 身上掠奪了 1 個食物`, p); ev(s, 'pirate', p.id, an.id, t.id);
     } else if (a.type === 'trample') {
       if (!canTrample(s, p, an)) return err('現在不能踐踏');
       an.trT = s.tn; s.oasis--;
-      log(s, `${label(s, an)} 踐踏，移除 1 個紅色食物`, p);
+      log(s, `${label(s, an)} 踐踏，移除 1 個紅色食物`, p); ev(s, 'trample', p.id, an.id);
     } else if (a.type === 'attack') {
       if (!targets(s, p, an).some(x => x.an === a.tan)) return err('不能攻擊這隻動物');
       const t = animal(s, a.tan);
       an.carnUsed = true; s.mainDone = true;
-      log(s, `${label(s, an)} 獵食 ${label(s, t)}`, p);
+      log(s, `${label(s, an)} 獵食 ${label(s, t)}`, p); ev(s, 'attack', p.id, an.id, t.id);
       if (!startDefense(s, an, t, false)) return OK;
     } else return err('不明的動作');
     afterAction(s, p);
@@ -282,7 +283,7 @@
   function startDefense(s, atk, t, ran) {
     if (!ran && has(t, 'run')) {
       const d = die(s);
-      if (d >= 4) { log(s, `擲出 ${d}，${label(s, t)} 敏捷逃脫成功！`, owner(s, t.id)); return true; }
+      if (d >= 4) { log(s, `擲出 ${d}，${label(s, t)} 敏捷逃脫成功！`, owner(s, t.id)); ev(s, 'escape', owner(s, t.id).id, t.id, atk.id); return true; }
       log(s, `擲出 ${d}，${label(s, t)} 敏捷逃脫失敗`, owner(s, t.id));
     }
     const o = defOpts(s, atk, t);
@@ -296,7 +297,7 @@
       if (!pd.mim.includes(a.an)) return err('不能轉移到這隻動物');
       t.mimUsed = true; s.pend = null;
       const n = animal(s, a.an);
-      log(s, `${label(s, t)} 擬態，把攻擊轉移到 ${label(s, n)}`, q);
+      log(s, `${label(s, t)} 擬態，把攻擊轉移到 ${label(s, n)}`, q); ev(s, 'mimic', q.id, t.id, n.id);
       startDefense(s, atk, n, false);
     } else if (a.type === 'tail') {
       if (!pd.tail) return err('這隻動物沒有斷尾');
@@ -311,7 +312,7 @@
         log(s, `${label(s, t)} 斷尾，丟掉「${T[t.traits[k]].name}」逃脫`, q);
         t.traits.splice(k, 1);
       }
-      q.disc++; s.pend = null;
+      q.disc++; s.pend = null; ev(s, 'tail', q.id, t.id, atk.id);
       give(s, atk, 'blue', new Set());
     } else if (a.type === 'none') {
       s.pend = null; resolveKill(s, atk, t);
@@ -323,13 +324,14 @@
     const q = owner(s, t.id), ap = owner(s, atk.id);
     log(s, `${label(s, atk)} 吃掉了 ${label(s, t)}${has(t, 'poison') ? '，但中毒了！' : ''}`, ap);
     if (has(t, 'poison')) atk.poison = true;
+    ev(s, 'kill', ap.id, atk.id, t.id);
     kill(s, q, t);
     const u = new Set(); give(s, atk, 'blue', u); give(s, atk, 'blue', u);
     const n = s.players.length, start = s.players.indexOf(ap);
     for (let k = 0; k < n; k++) {
       const pp = s.players[(start + k) % n];
       const sc = pp.an.find(x => has(x, 'scav') && canGet(s, x));
-      if (sc) { give(s, sc, 'blue', new Set()); log(s, `${label(s, sc)} 腐食，得到 1 個藍色食物`, pp); break; }
+      if (sc) { give(s, sc, 'blue', new Set()); ev(s, 'scav', pp.id, sc.id); log(s, `${label(s, sc)} 腐食，得到 1 個藍色食物`, pp); break; }
     }
   }
   function kill(s, p, a) {
@@ -356,8 +358,8 @@
     s.players.forEach(p => {
       let dead = 0;
       [...p.an].forEach(a => { if (a.poison || !full(a)) { kill(s, p, a); dead++; } });
-      if (dead) log(s, `${p.name} 有 ${dead} 隻動物滅絕`, p);
-      p.an.forEach(a => { a.food = 0; a.hib = false; });
+      if (dead) { log(s, `${p.name} 有 ${dead} 隻動物滅絕`, p); ev(s, 'dead', p.id, null, dead); }
+      p.an.forEach(a => { a.food = 0; a.blue = 0; a.hib = false; });
     });
     if (s.final) return finish(s);
     const n = s.players.length;

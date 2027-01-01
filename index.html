@@ -6,7 +6,7 @@
 <title>綠洲演化錄</title>
 <meta name="claude:search" content="綠洲演化錄是依桌遊「演化論：物種起源」規則製作的網頁卡牌遊戲。2 到 4 人，開局擲骰子比大小決定先後，每張牌可以當新動物或性狀，共 19 種性狀與 84 張牌，進食階段擲骰子決定紅色食物，沒吃飽的動物滅絕，肉食動物可以獵食。可單人對戰電腦，也能建立房間和朋友連線。卡片圖案為自行繪製，畫面有玩家顏色、輪到誰的提示與每回合動作紀錄。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#efe2c4,#121e1d);--ink:light-dark(#2b2118,#f2e8d2);--mute:light-dark(#7a6a52,#a9b6ad);--teal:light-dark(#0f5c56,#1b7a71);--deep:light-dark(#0b3f3b,#0a2a28);--acc:#e4572e;--card:light-dark(#fff8ea,#1c2d2b);--line:light-dark(#d9c7a3,#2e4542);--gold:#e9b949}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -24,6 +24,7 @@ input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px 
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
 
 <!-- ================= 首頁 ================= -->
 <style>
@@ -45,29 +46,7 @@ input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px 
 </style>
 <section id="home">
   <div id="poster">
-    <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a65a"/><stop offset=".55" stop-color="#f7d58b"/><stop offset="1" stop-color="#f3e2b3"/></linearGradient>
-        <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb3a8"/><stop offset="1" stop-color="#0f6b63"/></linearGradient>
-      </defs>
-      <rect width="400" height="260" fill="url(#sky)"/>
-      <circle cx="345" cy="128" r="26" fill="#fff3c9"/>
-      <path d="M0 170 Q80 130 170 160 T400 150 V260 H0Z" fill="#e0b672"/>
-      <path d="M0 200 Q120 170 230 195 T400 185 V260 H0Z" fill="#cf9a55"/>
-      <ellipse cx="200" cy="212" rx="120" ry="26" fill="url(#pool)"/>
-      <ellipse cx="180" cy="206" rx="50" ry="6" fill="#ffffff55"/>
-      <g fill="#2f5d3a">
-        <path d="M110 205 q4-40 10-70" stroke="#7a5230" stroke-width="6" fill="none"/>
-        <path d="M120 135 q-30-6-44 12 q24-4 44-10z M120 135 q28-10 44 6 q-24 0-44-4z M120 135 q-12-24-34-26 q16 14 34 28z M120 135 q14-22 38-22 q-20 10-38 24z"/>
-        <path d="M290 208 q-3-34-12-60" stroke="#7a5230" stroke-width="6" fill="none"/>
-        <path d="M278 148 q-28-4-40 14 q22-6 40-12z M278 148 q26-12 42 2 q-22 0-42-0z M278 148 q-8-22-30-26 q14 14 30 28z M278 148 q16-20 38-18 q-22 8-38 20z"/>
-      </g>
-      <g>
-        <ellipse cx="150" cy="238" rx="16" ry="9" fill="#8c6a3c"/><circle cx="138" cy="232" r="6" fill="#8c6a3c"/>
-        <ellipse cx="258" cy="236" rx="11" ry="7" fill="#5c7a52"/><circle cx="268" cy="231" r="5" fill="#5c7a52"/>
-        <path d="M330 222 l18-10 6 10 -8 4z" fill="#c2452d"/>
-      </g>
-    </svg>
+    <div class="heroimg"></div>
     <div class="ttl"><h1>綠洲演化錄</h1><p>在乾涸的沙漠裡，讓你的動物活下去</p></div>
   </div>
   <div class="homebox">
@@ -79,7 +58,7 @@ input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px 
     <div class="row"><button id="btnCreate">建立線上房間</button></div>
     <div class="row"><input id="codeIn" maxlength="4" placeholder="房間代碼" style="text-transform:uppercase"><button id="btnJoin">加入</button></div>
     <p class="note" id="onlineNote"></p>
-    <button class="ghost" id="btnRules1">規則說明</button>
+    <button class="ghost" id="btnRules1">遊戲說明</button>
   </div>
 </section>
 
@@ -103,7 +82,8 @@ input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px 
 <!-- ================= 遊戲 ================= -->
 <style>
 #game{max-width:620px;margin:0 auto;padding-bottom:20px}
-#top{position:sticky;top:0;z-index:5;background:var(--deep);color:#f6ecd4;padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#hdr{position:sticky;top:0;z-index:6}
+#top{background:var(--deep);color:#f6ecd4;padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between}
 #top b{font-family:"Noto Serif TC",serif;font-size:18px}
 #top .meta{font-size:13px;color:#cfe0d9}
 #top button{min-height:36px;padding:4px 10px;background:#ffffff1c;font-size:14px}
@@ -174,9 +154,9 @@ td:first-child,th:first-child{text-align:left}
 #rules .tr{margin:4px 0}
 /* 電腦寬螢幕：左右兩欄 */
 @media (min-width:900px){
-  #game{max-width:1280px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"top top" "turn turn" "oasis me" "log me" "oh me" "opps me" "bar bar";grid-template-rows:auto auto auto auto auto 1fr auto;column-gap:16px;align-items:start}
-  #top{grid-area:top}#turnBar{grid-area:turn}#oasis{grid-area:oasis}#logBox{grid-area:log}#oppHead{grid-area:oh}#opps{grid-area:opps}#bar{grid-area:bar}
-  #meCol{grid-area:me;position:sticky;top:96px}
+  #game{max-width:1280px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"hdr hdr" "oasis me" "log me" "oh me" "opps me" "bar bar";grid-template-rows:auto auto auto auto 1fr auto;column-gap:16px;align-items:start}
+  #hdr{grid-area:hdr}#oasis{grid-area:oasis}#logBox{grid-area:log}#oppHead{grid-area:oh}#opps{grid-area:opps}#bar{grid-area:bar}
+  #meCol{grid-area:me;position:sticky;top:150px}
   #oasis svg{height:150px}
   #mySp,#hand{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none}
   .sp{width:180px}
@@ -258,6 +238,183 @@ button.chip{min-height:26px;border:0;cursor:pointer;padding:2px 7px;font-size:12
 .card.dual .half h4{margin:2px 8px;font-size:15px}
 .infoPic{height:170px;border-radius:14px;background-size:cover;background-position:center}
 @media (min-width:900px){.card{height:210px}.card .art.pic.big{height:114px}.card.dual .art.pic{height:68px}}
+/* v4 美化 */
+@media (max-width:599px){#top>div>b{display:none}#top .meta{font-size:14px;color:#fff}#turnBar{font-size:15px;padding:6px 12px}#seats{padding:6px 10px}}
+#meCol{scroll-margin-top:140px}
+body{background:radial-gradient(1200px 600px at 50% -200px,#f7e7c2,transparent),var(--bg)}
+#top{box-shadow:0 2px 10px #0003}
+#top button{border-radius:999px}
+#seats{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.seat{flex:none;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:999px;border:2px solid color-mix(in srgb,var(--pc) 40%,transparent);background:color-mix(in srgb,var(--pc) 8%,var(--card));font-size:13px;transition:.25s}
+.seat .sdot{width:24px;height:24px;border-radius:50%;background:var(--pc);color:#fff;display:grid;place-items:center;font-weight:900;font-size:12px}
+.seat .sname{font-weight:700;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .sst{color:var(--mute);font-size:12px}
+.seat.now{background:var(--pc);border-color:var(--pc);transform:scale(1.06);box-shadow:0 3px 10px color-mix(in srgb,var(--pc) 50%,transparent)}
+.seat.now .sname,.seat.now .sst{color:#fff}.seat.now .sdot{background:#fff;color:var(--pc)}
+.seat.done{opacity:.55}
+.sarr{color:var(--mute);font-weight:900}
+#tokens{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:70%}
+#tokens i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a70,#c7301b);box-shadow:0 1px 0 #0005}
+#oasis .num{top:26px}
+#oasis{box-shadow:0 4px 14px #0002}
+#evBanner{position:fixed;left:50%;bottom:84px;z-index:24;transform:translate(-50%,160%);display:flex;align-items:center;gap:10px;max-width:min(92vw,560px);padding:10px 16px 10px 12px;border-radius:16px;background:var(--card);color:var(--ink);border-left:8px solid var(--pc,var(--teal));box-shadow:0 8px 24px #0004;font-weight:700;font-size:15px;transition:transform .3s cubic-bezier(.2,1.4,.4,1),opacity .3s;opacity:0;pointer-events:none}
+#evBanner.show{transform:translate(-50%,0);opacity:1}
+#evBanner.warn{background:#fde3dc;color:#7a1d0c}
+#evBanner .bi{font-size:24px}
+.an.fx-act{animation:fxact .5s ease-in-out 3}
+.an.fx-hit{animation:fxhit .45s ease-in-out 4}
+.an.fx-good{animation:fxgood .6s ease-in-out 2}
+@keyframes fxact{50%{transform:translateY(-6px) scale(1.04);box-shadow:0 0 0 4px var(--acc)}}
+@keyframes fxhit{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}50%{box-shadow:0 0 0 5px #c7301b}}
+@keyframes fxgood{50%{box-shadow:0 0 0 4px #4fb38a;transform:scale(1.03)}}
+body.picking .an:not(.tgt):not(.sel){opacity:.35;filter:grayscale(.6)}
+body.picking #hand{opacity:.35}
+.pip{width:16px;height:16px;border:2px solid #b8a78a;background:transparent}
+.pip.f{background:radial-gradient(circle at 35% 30%,#ff8a70,#c7301b);border-color:#a52714}
+.pip.b{background:radial-gradient(circle at 35% 30%,#7fb6ff,#1f5fbf);border-color:#174a94}
+.pip.fat{border-color:#d6a321;border-style:dashed}
+.pip.fat.s{background:radial-gradient(circle at 35% 30%,#ffe18a,#d9a21a);border-style:solid}
+.pip.h{background:#9cc3de;border-color:#3c6f8c}
+.opp{border-radius:16px;overflow:hidden;padding:0 0 8px;background:var(--card)}
+.opp header{background:color-mix(in srgb,var(--pc) 14%,var(--card));padding:8px 10px;margin:0 0 6px}
+.opp .minis,.opp .acts{margin-left:8px;margin-right:8px}
+.opp.turn header{background:var(--pc);color:#fff}.opp.turn header .ps{color:#fff}
+.mine-box{box-shadow:0 6px 18px color-mix(in srgb,var(--pc) 25%,transparent)}
+.mine-box>header{background:color-mix(in srgb,var(--pc) 16%,transparent);margin:-8px 0 0;padding:10px 12px!important;border-radius:6px 6px 0 0}
+.acts div{padding:2px 0;border-bottom:1px dotted var(--line)}.acts div:last-child{border:0}
+.mini,.sp{box-shadow:0 2px 6px #0001;transition:transform .2s,opacity .2s}
+.sp{background:linear-gradient(#fffaf0,var(--card))}
+/* 說明視窗 */
+.infoPic{position:relative;height:180px}
+.infoName{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;color:#fff;font:900 22px/1 "Noto Serif TC",serif;padding:8px 14px;border-radius:12px;box-shadow:0 3px 10px #0005}
+.infoName svg{width:24px;height:24px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tg{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.tg.need{background:#c7301b;color:#fff}
+.brief,.detail{border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6}
+.brief{background:color-mix(in srgb,var(--gold) 30%,var(--card));font-weight:700}
+.detail{background:var(--card);border:1px solid var(--line)}
+.brief small,.detail small{display:block;font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.1em}
+.fulllog{max-height:55vh;overflow:auto;font-size:14px}.fulllog div{padding:5px 0;border-bottom:1px dotted var(--line)}
+/* 遊戲說明 */
+.rhead{display:flex;justify-content:space-between;align-items:center}
+.rhead button{min-height:36px}
+.tabs{display:flex;gap:6px;position:sticky;top:-18px;background:var(--bg);padding:6px 0;z-index:1}
+.tabs button{flex:1;background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:40px}
+.tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.qstep{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0}
+.qstep>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:16px}
+.qstep h4{margin:0 0 2px;font-size:16px}.qstep p{margin:0}
+.legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;padding:8px 0}
+.trd{background:var(--card);border-radius:12px;margin:6px 0;border:1px solid var(--line)}
+.trd summary{display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:"i n u" "i s s";gap:2px 8px;align-items:center;padding:8px 10px;cursor:pointer;list-style:none}
+.trd summary::-webkit-details-marker{display:none}
+.ti{grid-area:i;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff}.ti svg{width:22px;height:22px}
+.trd b{grid-area:n}.tu{grid-area:u;font-size:11px;color:var(--mute);justify-self:end}
+.ts{grid-area:s;font-size:13px;color:var(--ink)}
+.tdet{padding:0 10px 10px}.tpic{height:120px;border-radius:10px;background-size:cover;background-position:center;margin-bottom:6px}
+.tdet p{margin:0;font-size:14px;line-height:1.6}
+.deck{columns:2;font-size:13px;padding-left:18px}
+#rules .in{gap:6px}
+
+/* ===== v5 童話蠟筆風格 ===== */
+:root,:root[data-theme=dark]{color-scheme:light;--bg:#fbf1de;--ink:#5a3a2a;--mute:#9a7a62;--teal:#4fa89a;--deep:#f4a88a;--acc:#f0775a;--card:#fffaf0;--line:#efd3b5;--gold:#f7c95c}
+body{font-family:"Huninn","Noto Sans TC",system-ui,sans-serif;background:#fbf1de url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .42  0 0 0 0 .3  0 0 0 .14 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");color:var(--ink)}
+h1,h2,h3,h4,#top b,.sphead b,.card h4,.stat b,#diceFx b,#startFx b,#lobby .code{font-family:"Huninn","Noto Sans TC",sans-serif!important;font-weight:900}
+button{font-family:inherit;border-radius:999px;background:var(--teal);box-shadow:0 4px 0 #2f7d70;position:relative;transition:transform .1s,box-shadow .1s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #2f7d70}
+button.hot{background:var(--acc);box-shadow:0 4px 0 #c9553c}
+button.ghost{background:var(--card);color:var(--ink);border:3px solid var(--line);box-shadow:0 3px 0 var(--line)}
+button.chip{box-shadow:none;border-radius:999px}
+input{border-radius:18px;border:3px solid var(--line);background:var(--card)}
+/* 手繪外框：用偽元素加抖動濾鏡，不影響文字和圖片 */
+.card,.sp,.mini,.opp,.mine-box,#oasis,.seat,#evBanner,#sheet .in,#rules .in,#over .in,.qstep,.trd,.brief,.detail,.acts{position:relative}
+.card::after,.sp::after,.mini::after,.opp::after,.mine-box::after,#oasis::after,#sheet .in::after,#rules .in::after,#over .in::after,.brief::after,.detail::after{content:"";position:absolute;inset:-2px;border:3px solid var(--bd,#e8b48f);border-radius:inherit;filter:url(#rough);pointer-events:none}
+/* 首頁 */
+#home{background:var(--bg);color:var(--ink)}
+#poster{min-height:46vh}
+.heroimg{position:absolute;inset:0;background:url(art/hero.jpg?v=2) center/cover;border-radius:0 0 40px 40px;box-shadow:0 6px 0 #f0c9a5}
+#poster .ttl{position:relative;top:auto;padding-top:5vh}
+#poster h1{color:#fff;text-shadow:0 3px 0 #e0775a,0 0 18px #f59a7a;letter-spacing:.06em;font-size:clamp(42px,12vw,64px)}
+#poster p{color:#fff;background:#f0775acc;display:inline-block;padding:4px 14px;border-radius:999px;font-weight:700}
+.homebox label{color:var(--ink);font-weight:700}
+.note{color:var(--mute)}
+#home .ghost{color:var(--ink);border-color:var(--line)}
+.seg button{background:var(--card);color:var(--ink);border:3px solid var(--line);box-shadow:0 3px 0 var(--line)}
+.seg button.on{background:var(--gold);border-color:#e0a83a;box-shadow:0 3px 0 #e0a83a}
+/* 上方列 */
+#top{background:#f4a88a;color:#fff;box-shadow:0 3px 0 #e58e70}
+#top .meta{color:#fff}
+#top button{background:#fff6;box-shadow:0 3px 0 #0001;color:#fff}
+#turnBar{background:var(--card);color:var(--ink);border-left:10px solid var(--pc)}
+#turnBar.mine{background:var(--gold);color:#5a3a2a}
+@keyframes myturn{to{background:#fbe08f}}
+#seats{background:#fff3e2}
+.seat{border-width:3px;background:var(--card)}
+.seat .sdot{border-radius:48% 52% 45% 55%}
+/* 綠洲 */
+#oasis{background:url(art/hero.jpg?v=2) center 60%/cover;--bd:#f0b38f;border-radius:28px}
+#oasis svg{opacity:0}
+#oasis .num b{color:#fff;text-shadow:0 3px 0 #e0775a,0 0 10px #f0775a}
+#oasis .num span{background:#f0775acc;padding:1px 10px;border-radius:999px}
+#oasis .ev,#oasis .pend{border-radius:999px;background:#fffaf0ee;color:var(--ink)}
+#tokens i{border-radius:48% 52% 45% 55%;background:#ff7f6a;border:2px solid #d8634a;box-shadow:inset -2px -2px 0 #e8604a}
+/* 玩家區 */
+.opp{border:0;--bd:color-mix(in srgb,var(--pc) 60%,#fff);border-radius:26px;background:var(--card)}
+.opp header{background:color-mix(in srgb,var(--pc) 18%,#fff);border-radius:24px 24px 0 0}
+.opp.turn{box-shadow:0 0 0 4px var(--pc),0 8px 20px color-mix(in srgb,var(--pc) 35%,transparent)}
+.mine-box{border:0;--bd:var(--pc);border-radius:28px;background:color-mix(in srgb,var(--pc) 8%,#fffaf0)}
+.mine-box>header{border-radius:26px 26px 0 0}
+.mini{border:0;--bd:#efd3b5;border-radius:20px;background:#fff}
+.sp{border:0;--bd:#efd3b5;border-radius:24px;background:#fff}
+.sp.can{--bd:var(--teal);box-shadow:0 0 0 3px #4fa89a55}
+.sp.sel{--bd:var(--gold);box-shadow:0 0 0 4px var(--gold)}
+.mini.tgt,.sp.tgt{--bd:var(--acc);box-shadow:0 0 0 4px var(--acc)}
+.acts{border-radius:16px;border:2px dashed var(--line);background:#fffdf7}
+.pip{border-radius:48% 52% 45% 55%;border-width:2px}
+.pip.f{background:#ff7f6a;border-color:#d8634a;box-shadow:inset -2px -2px 0 #e8604a}
+.pip.b{background:#79aef0;border-color:#4a80c8;box-shadow:inset -2px -2px 0 #5a90d8}
+.pip.fat.s{background:#f7d35a;border-color:#d9a21a;box-shadow:inset -2px -2px 0 #e6b43a}
+.pip.h{background:#b7d3ef}
+.tag{border-radius:999px;background:#fff3e2;border:2px solid var(--line)}
+/* 卡牌 */
+.card{border:0;--bd:var(--c,#e8b48f);border-radius:22px;background:#fffaf0;box-shadow:0 5px 0 #e9cdb0}
+.card .art{border-radius:16px;margin:8px 8px 0;border:3px dashed color-mix(in srgb,var(--c) 50%,#fff)}
+.card h4{color:var(--c)}
+.card.dual{--bd:#e0b58f}
+.card.dual .art.pic{margin:6px 8px 0}
+.card.dual .or{border:0;color:var(--acc);font-weight:900}
+.card .fv{background:#f7d35a;color:#a8321a;border:3px solid #d9a21a;border-radius:48% 52% 45% 55%}
+.card .pr{background:#fff;border-radius:999px;border:2px solid var(--line)}
+.chip{border-radius:999px}
+/* 下方列與視窗 */
+#bar{background:#fff3e2;border-top:3px dashed var(--line)}
+#sheet{background:#5a3a2a66}
+#sheet .in{border-radius:32px 32px 0 0;background:var(--bg)}
+#rules .in,#over .in{border-radius:32px;background:var(--bg)}
+.infoPic{border-radius:22px}
+.infoName{border-radius:999px}
+.brief{border-radius:20px;background:#fff0c9}
+.detail{border-radius:20px;border:0}
+.tabs button{border-radius:999px}
+.tabs button.on{background:var(--acc);border-color:var(--acc);box-shadow:0 3px 0 #c9553c}
+.qstep{border-radius:22px}
+.qstep>b{border-radius:48% 52% 45% 55%}
+.trd{border-radius:20px}
+.ti{border-radius:14px}
+.confirm{text-align:center;display:grid;gap:6px;justify-items:center;padding:6px 0}
+.confirm .cq{width:56px;height:56px;border-radius:48% 52% 45% 55%;background:var(--gold);color:#a8321a;display:grid;place-items:center;font-size:30px;font-weight:900;box-shadow:0 4px 0 #e0a83a}
+.confirm p{color:var(--ink)!important;font-size:16px!important}
+/* 骰子 */
+#diceFx,#startFx{background:#f4a88af2}
+.die{background:#fff;border-radius:22px;box-shadow:0 6px 0 #e58e70;border:3px solid #f0c9a5}
+.die i{background:#f0775a}
+.sr{border-radius:24px;background:#fff5;border-width:4px}
+#evBanner{border-radius:999px;border-left-width:10px;background:#fffaf0}
+#lobby .code{color:var(--acc);border-color:var(--acc);border-radius:28px}
+#lobbyList div{border-radius:20px}
+table td,table th{border-color:var(--line)}
+
 /* 開局擲骰 */
 #startFx{position:fixed;inset:0;z-index:26;background:#0b3f3bee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;padding:16px;text-align:center}
 #startFx b{font:900 28px/1.2 "Noto Serif TC",serif}
@@ -270,8 +427,10 @@ button.chip{min-height:26px;border:0;cursor:pointer;padding:2px 7px;font-size:12
 @media (min-width:900px){.mini{width:160px}.sp{width:190px}.card{width:136px;height:192px}.mine-box{margin-top:0}}
 </style>
 <section id="game" class="hide">
-  <div id="top"><div><b>綠洲演化錄</b> <span class="meta" id="meta"></span></div><div class="row" style="flex:none"><button id="btnRules2">規則</button><button id="btnQuit">離開</button></div></div>
+  <div id="hdr"><div id="top"><div><b>綠洲演化錄</b> <span class="meta" id="meta"></span></div><div class="row" style="flex:none"><button id="btnLog">紀錄</button><button id="btnRules2">說明</button><button id="btnQuit">離開</button></div></div>
   <div id="turnBar"></div>
+  <div id="seats"></div>
+  </div>
   <div id="oasis">
     <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 70 Q100 50 200 66 T400 60 V120 H0Z" fill="#d6a45e"/>
@@ -282,15 +441,16 @@ button.chip{min-height:26px;border:0;cursor:pointer;padding:2px 7px;font-size:12
     </svg>
     <div class="ev" id="evTag"></div>
     <div class="pend" id="pendTag"></div>
-    <div class="num"><b id="oasisNum">0</b><span>綠洲食物</span></div>
+    <div class="num"><b id="oasisNum">0</b><span>中央紅色食物</span></div>
+    <div id="tokens"></div>
   </div>
   <div id="logBox"></div>
-  <div class="sect" id="oppHead"><h3>對手區</h3><small id="deckInfo"></small></div>
+  <div class="sect" id="oppHead"><h3>對手</h3><small id="deckInfo"></small></div>
   <div id="opps"></div>
   <div id="meCol">
   <div class="mine-box">
     <header id="myHead"></header>
-    <div class="sect"><h3>我的動物</h3><small>點動物行動・點性狀看效果</small></div>
+    <div class="sect"><h3>你的動物</h3><small>點動物行動・點性狀看說明</small></div>
     <div id="mySp"></div>
     <div id="myActs"></div>
     <div class="sect"><h3>手牌</h3><small id="handInfo"></small></div>
@@ -300,13 +460,14 @@ button.chip{min-height:26px;border:0;cursor:pointer;padding:2px 7px;font-size:12
   <div id="bar"><div class="msg" id="barMsg"></div><button class="hot" id="btnMain">完成</button></div>
 </section>
 
+<div id="evBanner"></div>
 <div id="diceFx" class="hide"><span id="diceWho"></span><div class="dice" id="diceRow"></div><b id="diceSum"></b><span>點一下可略過</span></div>
 <div id="startFx" class="hide"><b id="startTitle"></b><div id="startRow"></div><span>點一下可略過</span></div>
 <div id="sheet" class="hide"><div class="in" id="sheetIn"></div></div>
 <div id="over" class="hide"><div class="in" id="overIn"></div></div>
 <div id="rules" class="hide"><div class="in" id="rulesIn"></div></div>
 
-<script src="engine.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="engine.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
