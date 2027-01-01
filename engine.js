@@ -69,7 +69,7 @@
   const hosts = (s, a) => linksOf(s, a, 'sym').filter(l => l.b === a.id).map(l => animal(s, l.a)).filter(Boolean);
   const hostsFull = (s, a) => hosts(s, a).every(full);
   const canGet = (s, a) => space(a) > 0 && hostsFull(s, a);
-  function ev(s, k, pid, a, t) { s.evn = (s.evn || 0) + 1; (s.ev = s.ev || []).push({ n: s.evn, k, pid, a, t, ph: s.phase }); if (s.ev.length > 30) s.ev.shift(); }
+  function ev(s, k, pid, a, t) { s.evn = (s.evn || 0) + 1; const L = id => { const x = typeof id === 'string' && animal(s, id); return x ? label(s, x) : ''; }; (s.ev = s.ev || []).push({ n: s.evn, k, pid, a, t, la: L(a), lt: L(t), ph: s.phase }); if (s.ev.length > 30) s.ev.shift(); }
   function log(s, m, p) { s.log.push(m); if (s.log.length > 60) s.log.shift(); if (p) { p.acts.push(m); if (p.acts.length > 12) p.acts.shift(); } }
   function newAnimal(s) { return { id: 'a' + s.nextId++, traits: [], food: 0, blue: 0, fat: 0, hib: false, lastHib: -9, carnUsed: false, pirUsed: false, trUsed: false, mimUsed: false, poison: false }; }
   function draw(s, p, n) { for (let i = 0; i < n && s.deck.length; i++) p.hand.push(s.deck.pop()); }
@@ -102,10 +102,9 @@
     s.round++;
     s.phase = 'dev';
     if (!s.deck.length) s.final = true;
-    s.players.forEach(p => { p.passed = !p.hand.length; p.acts = []; });
+    s.players.forEach(p => { p.passed = false; p.acts = []; });
     s.turn = s.first;
     log(s, `第 ${s.round} 回合：演化階段${s.final ? '（最後一回合）' : ''}`);
-    if (s.players[s.turn].passed) nextDev(s);
   }
 
   function err(m) { return { ok: false, err: m }; }
@@ -154,7 +153,6 @@
       if (T[t].pair) { p.links.push({ t, a: a.an, b: a.an2 }); ev(s, 'trait', p.id, a.an, a.an2); log(s, `${p.name} 讓兩隻動物「${T[t].name}」`, p); }
       else { animal(s, a.an).traits.push(t); ev(s, T[t].foe ? 'para' : 'trait', p.id, a.an); log(s, T[t].foe ? `${p.name} 在 ${owner(s, a.an).name} 的動物身上放了「寄生蟲」` : `${p.name} 的動物 ${p.an.indexOf(animal(s, a.an)) + 1} 演化出「${T[t].name}」`, p); }
     } else return err('不明的動作');
-    if (!p.hand.length) p.passed = true;
     nextDev(s);
     return OK;
   }
@@ -177,7 +175,6 @@
       p.an.forEach(a => { a.food = 0; a.blue = 0; a.hib = false; a.carnUsed = false; a.pirUsed = false; a.trUsed = false; a.mimUsed = false; a.poison = false; });
     });
     s.turn = s.first; s.mainDone = false;
-    if (!hasAction(s, s.players[s.turn])) nextFeed(s, true);
   }
 
   // ---------- 得到食物（含溝通、合作連鎖） ----------
@@ -268,7 +265,6 @@
   function afterAction(s, p) {
     if (s.pend || s.phase !== 'feed') return;
     if (s.mainDone && !freeOpts(s, p)) nextFeed(s);
-    else if (!hasAction(s, p)) { if (!s.mainDone) p.passed = true; nextFeed(s); }
   }
 
   // ---------- 防禦 ----------
@@ -341,13 +337,12 @@
     p.links = p.links.filter(l => l.a !== a.id && l.b !== a.id);
   }
 
-  function nextFeed(s, fromStart) {
+  function nextFeed(s) {
     s.mainDone = false; s.tn = (s.tn || 0) + 1;
     const n = s.players.length;
-    for (let k = fromStart ? 0 : 1; k <= n; k++) {
-      const j = (s.turn + k) % n, q = s.players[j];
-      if (hasAction(s, q)) { s.turn = j; return; }
-      if (!q.passed && !mainOpts(s, q)) q.passed = true;
+    for (let k = 1; k <= n; k++) {
+      const j = (s.turn + k) % n;
+      if (!s.players[j].passed) { s.turn = j; return; }
     }
     endRound(s);
   }
@@ -355,24 +350,33 @@
   // ---------- 滅絕與抽牌 ----------
   function endRound(s) {
     s.phase = 'end'; s.pend = null;
+    const sum = { round: s.round, final: s.final, rows: [] };
     s.players.forEach(p => {
-      let dead = 0;
-      [...p.an].forEach(a => { if (a.poison || !full(a)) { kill(s, p, a); dead++; } });
-      if (dead) { log(s, `${p.name} 有 ${dead} 隻動物滅絕`, p); ev(s, 'dead', p.id, null, dead); }
+      const dead = [];
+      [...p.an].forEach((a, i) => {
+        if (a.poison || !full(a)) { dead.push({ no: i + 1, why: a.poison ? '中毒' : `沒吃飽（${a.food}/${need(a)}）`, traits: a.traits.slice() }); kill(s, p, a); }
+      });
+      if (dead.length) { log(s, `${p.name} 有 ${dead.length} 隻動物滅絕`, p); ev(s, 'dead', p.id, null, dead.length); }
       p.an.forEach(a => { a.food = 0; a.blue = 0; a.hib = false; });
+      sum.rows.push({ pid: p.id, dead, alive: p.an.length, draw: 0 });
     });
-    if (s.final) return finish(s);
+    if (s.final) { s.summary = sum; return finish(s); }
     const n = s.players.length;
     const want = s.players.map(p => (!p.an.length && !p.hand.length) ? 6 : 1 + p.an.length);
+    const got = s.players.map(() => 0);
     for (let more = true; more && s.deck.length;) {
       more = false;
       for (let k = 0; k < n && s.deck.length; k++) {
         const i = (s.first + k) % n;
-        if (want[i] > 0) { s.players[i].hand.push(s.deck.pop()); want[i]--; more = true; }
+        if (want[i] > 0) { s.players[i].hand.push(s.deck.pop()); want[i]--; got[i]++; more = true; }
       }
     }
+    sum.rows.forEach((r, i) => { r.draw = got[i]; r.want = got[i] + want[i]; });
+    sum.deckLeft = s.deck.length;
     if (!s.deck.length) log(s, '牌庫抽完了，下一回合是最後一回合！');
     s.first = (s.first + 1) % n;
+    sum.nextFirst = s.players[s.first].id;
+    s.summary = sum;
     startDev(s);
   }
 

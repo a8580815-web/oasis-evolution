@@ -35,7 +35,7 @@ const seat = pid => SEAT[Math.max(0, G.players.findIndex(p => p.id === pid)) % 4
 
 // ---------- 狀態 ----------
 let G = null, me = 'me', mode = 'local', code = '', db = null, user = null, myUid = null, unsub = null, lobby = null;
-let sel = null, turnKey = '';          // 選中的手牌
+let sel = null, turnKey = '', posCache = {}, rotOk = false;          // 選中的手牌
 let attackFrom = null;   // 選中的肉食動物
 let pirateFrom = null;   // 選中的掠奪動物
 let pairPick = null;     // {card, side, first}
@@ -122,7 +122,24 @@ function traitInfo(t) {
 }
 
 // ---------- 遊戲畫面 ----------
-function startView() { evSeen = null; flashes = {}; bannerQ = []; sel = null; attackFrom = null; pirateFrom = null; pairPick = null; foePick = null; show('game'); render(); startFx(); tickAI(); }
+function enterScene() {
+  document.body.classList.add('ingame');
+  const sf = $('sceneFx');
+  sf.classList.remove('hide', 'open');
+  setTimeout(() => sf.classList.add('open'), 350);
+  setTimeout(() => sf.classList.add('hide'), 1400);
+  try { if (matchMedia('(pointer:coarse)').matches && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
+  checkRotate();
+}
+function checkRotate() {
+  const portrait = matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
+  const inGame = !$('game').classList.contains('hide');
+  $('rotateHint').classList.toggle('hide', !(inGame && portrait && !rotOk));
+  document.body.classList.toggle('portrait', inGame && portrait && rotOk);
+}
+addEventListener('resize', () => { checkRotate(); if (G) render(); });
+$('rotOk').onclick = () => { rotOk = true; checkRotate(); };
+function startView() { phKey = null; phQ = []; phShowing = false; sumShown = null; evSeen = null; flashes = {}; bannerQ = []; sel = null; attackFrom = null; pirateFrom = null; pairPick = null; foePick = null; show('game'); enterScene(); render(); setTimeout(startFx, 1100); tickAI(); }
 
 const myP = () => G && G.players.find(p => p.id === me);
 const cur = () => E.actor(G);
@@ -148,6 +165,7 @@ function turnText() {
 
 function render() {
   if (!G) return;
+  document.querySelectorAll('#game .an').forEach(el => { posCache[el.dataset.s] = el.getBoundingClientRect(); });
   const p = myP(), c = cur();
   $('meta').textContent = `第 ${G.round} 回合${G.final ? '（最後一回合）' : ''}・${G.phase === 'dev' ? '演化階段' : G.phase === 'feed' ? '進食階段' : '結束'}${mode === 'online' ? '・房間 ' + code : ''}`;
   const tb = $('turnBar');
@@ -155,6 +173,9 @@ function render() {
   tb.className = myTurn() ? 'mine' : 'wait';
   tb.style.setProperty('--pc', seat(c.id));
   $('oasisNum').textContent = G.phase === 'dev' ? '?' : G.oasis;
+  const PH = [['dev', '演化'], ['food', '食物供給'], ['feed', '進食'], ['end', '滅絕・抽牌']];
+  const curPh = G.phase === 'feed' ? (phaseOpen() && phQ.length && phQ[0].k === 'food' ? 'food' : 'feed') : G.phase === 'over' ? 'end' : G.phase;
+  $('phases').innerHTML = `<span class="rnd">第 ${G.round} 回合${G.final ? '・最後' : ''}</span>` + PH.map(([k, n], i) => `<span class="ph ${k === curPh ? 'on' : ''}"><b>${i + 1}</b>${n}</span>`).join('<i>›</i>');
   $('tokens').innerHTML = G.phase === 'dev' ? '' : Array.from({ length: Math.min(G.oasis, 24) }, () => '<i></i>').join('');
   const order = G.players.map((_, k) => G.players[(G.first + k) % G.players.length]);
   $('seats').innerHTML = order.map((q, i) => {
@@ -166,10 +187,6 @@ function render() {
   document.body.classList.toggle('picking', !!(myTurn() && picking()));
   document.body.classList.toggle('myturn', !!myTurn());
   const tk = G.round + ':' + G.phase + ':' + (myTurn() ? 'me' : c.id);
-  if (myTurn() && tk !== turnKey && innerWidth < 900 && !G.pend) {
-    const r = $('meCol').getBoundingClientRect();
-    if (r.top > innerHeight * 0.6) setTimeout(() => $('meCol').scrollIntoView({ behavior: reduceMo() ? 'auto' : 'smooth', block: 'start' }), 350);
-  }
   turnKey = tk;
   $('evTag').textContent = G.phase === 'dev' ? '進食前擲骰子決定食物' : `骰子 ${G.dice.join(' + ')}${G.bonus ? ' + ' + G.bonus : ''}`;
   $('pendTag').textContent = `牌庫 ${G.deck.length}`;
@@ -181,8 +198,14 @@ function render() {
   if (pirateFrom && p) E.pirTargets(G, p.an.find(x => x.id === pirateFrom) || { traits: [] }).forEach(x => tg.add(x.an));
   if (foePick) G.players.forEach(q => { if (q.id !== me) q.an.forEach(a => { if (!E.canTrait(G, p, foePick.card, { side: foePick.side, an: a.id })) tg.add(a.id); }); });
 
-  $('opps').innerHTML = G.players.filter(q => q.id !== me).map(q => panel(q, tg, false)).join('');
-  document.querySelectorAll('#opps .an').forEach(el => el.onclick = () => tapFoe(el.dataset.s));
+  const mi = Math.max(0, G.players.findIndex(q => q.id === me));
+  const others = G.players.map((_, k) => G.players[(mi + k) % G.players.length]).filter(q => q.id !== me);
+  const slots = others.length === 1 ? ['seatTop'] : others.length === 2 ? ['seatLeft', 'seatRight'] : ['seatLeft', 'seatTop', 'seatRight'];
+  ['seatTop', 'seatLeft', 'seatRight'].forEach(id => { $(id).innerHTML = ''; });
+  others.forEach((q, i) => { $(slots[i]).innerHTML = panel(q, tg, false); });
+  $('table').classList.toggle('noside', others.length < 2);
+  $('table').classList.toggle('notop', others.length === 2);
+  document.querySelectorAll('#table .slot .an').forEach(el => el.onclick = () => tapFoe(el.dataset.s));
 
   if (p) {
     $('myHead').innerHTML = panelHead(p, true);
@@ -192,21 +215,31 @@ function render() {
     document.querySelectorAll('#mySp .sp').forEach(el => el.onclick = () => tapAn(el.dataset.s));
     $('myActs').innerHTML = actsHtml(p);
     $('hand').innerHTML = p.hand.map(cardHtml).join('') || '<p class="ad" style="padding:8px">沒有手牌</p>';
-    document.querySelectorAll('#hand .card').forEach(el => el.onclick = () => tapCard(+el.dataset.c));
+    const hc = [...document.querySelectorAll('#hand .card')], mid = (hc.length - 1) / 2;
+    hc.forEach((el, i) => { el.onclick = () => tapCard(+el.dataset.c); el.style.setProperty('--r', ((i - mid) * Math.min(6, 30 / Math.max(1, hc.length))).toFixed(1) + 'deg'); el.style.zIndex = i + 1; });
     $('handInfo').textContent = `${p.hand.length} 張`;
   } else { $('myHead').innerHTML = '<b>觀戰中</b>'; $('mySp').innerHTML = ''; $('hand').innerHTML = ''; $('handInfo').textContent = ''; $('myActs').innerHTML = ''; }
 
   const btn = $('btnMain'), msg = $('barMsg');
-  btn.classList.remove('hide'); btn.disabled = false;
+  btn.classList.remove('hide', 'nudge'); btn.disabled = false;
   if (G.phase === 'over') { btn.textContent = '看結果'; msg.textContent = ''; }
   else if (!myTurn() || G.pend) { btn.classList.add('hide'); msg.textContent = busy ? '同步中…' : ''; }
   else if (picking()) { btn.textContent = '取消'; msg.textContent = ''; }
-  else if (G.phase === 'dev') { btn.textContent = '跳過'; msg.textContent = '點手牌出牌（一次一張）'; }
-  else { btn.textContent = G.mainDone ? '結束回合' : '結束進食'; msg.textContent = G.mainDone ? '' : '按「結束進食」後本回合不能再進食'; }
-  if (G.phase === 'feed' && G.dice && G.dice.length) rollFx();
+  else if (G.phase === 'dev') {
+    btn.textContent = '跳過';
+    const none = !p || !p.hand.length;
+    msg.textContent = none ? '你沒有手牌了，請按「跳過」' : '點手牌出牌（一次一張），或按「跳過」';
+    btn.classList.toggle('nudge', none);
+  } else {
+    btn.textContent = G.mainDone ? '結束回合' : '結束進食';
+    const none = !G.mainDone && p && !p.an.some(a => canDo(p, a));
+    msg.textContent = G.mainDone ? '還可以用掠奪／踐踏／冬眠，或按「結束回合」' : none ? '你沒有可以做的動作了，請按「結束進食」' : '點你的動物行動；不想再進食就按「結束進食」';
+    btn.classList.toggle('nudge', !!none || G.mainDone);
+  }
+  phaseFlow();
   events();
-  if (G.pend && cur().id === me && !busy) defendSheet();
-  if (G.phase === 'over' && overShown !== G) { overShown = G; showOver(); }
+  if (G.pend && cur().id === me && !busy && !phaseOpen()) defendSheet();
+  if (G.phase === 'over' && overShown !== G && !phaseOpen()) { overShown = G; showOver(); }
 }
 
 function panelHead(q, mine) {
@@ -223,7 +256,8 @@ function panel(q, tg) {
   const isT = G.phase !== 'over' && cur().id === q.id;
   return `<div class="opp ${isT ? 'turn' : ''}" style="--pc:${seat(q.id)}">
     <header>${panelHead(q, false)}</header>
-    <div class="minis">${q.an.map(a => miniAn(q, a, tg)).join('') || '<span class="ad">沒有動物</span>'}</div>
+    <div class="minis">${q.an.map(a => miniAn(q, a, tg)).join('') || '<span class="ad" style="padding:4px">沒有動物</span>'}</div>
+    <div class="last">${q.acts && q.acts.length ? '最新：' + esc(q.acts[q.acts.length - 1]) : '這回合還沒有動作'}</div>
     ${actsHtml(q)}</div>`;
 }
 function foodPips(a) {
@@ -279,30 +313,72 @@ function cardHtml(cd) {
     <h4>${esc(D.name)}</h4><p>${esc(D.short)}</p></div>`;
 }
 
+// ---------- 階段演示 ----------
+let phKey = null, phQ = [], phShowing = false, sumShown = null;
+const phaseOpen = () => phShowing || phQ.length > 0;
+function nm(pid) { const q = G.players.find(p => p.id === pid); return q ? (q.id === me ? '你' : q.name) : ''; }
+function summaryHtml(S) {
+  return `<div class="sumrows">${S.rows.map(r => `<div class="sumrow" style="--pc:${seat(r.pid)}">
+      <b class="sn">${esc(nm(r.pid))}</b>
+      <div>${r.dead.length ? r.dead.map(d => `<div class="dead">☠️ 動物 ${d.no} 滅絕：${esc(d.why)}${d.traits.length ? `（${d.traits.map(TN).join('、')}）` : ''}</div>`).join('') : '<div class="ok">🎉 全部動物都活下來了</div>'}
+      <div class="ad">存活 ${r.alive} 隻${S.final ? '' : `・抽 ${r.draw} 張牌${r.draw < r.want ? `（牌庫不夠，少 ${r.want - r.draw} 張）` : ''}`}</div></div></div>`).join('')}</div>`;
+}
+function phaseFlow() {
+  const key = G.round + ':' + G.phase;
+  if (key === phKey) return;
+  const prev = phKey; phKey = key;
+  if (prev === null && G.phase !== 'dev') return; // 中途加入：不補演
+  const q = [];
+  if ((G.phase === 'dev' || G.phase === 'over') && G.summary && sumShown !== G.summary.round && prev !== null) {
+    sumShown = G.summary.round;
+    q.push({ k: 'end', t: `第 ${G.summary.round} 回合結束：滅絕與抽牌`, sub: '沒吃飽或中毒的動物會滅絕，接著依存活動物數抽牌。', body: summaryHtml(G.summary) + (G.phase === 'dev' ? `<p class="nextf">下一回合的起始玩家：<b style="color:${seat(G.summary.nextFirst)}">${esc(nm(G.summary.nextFirst))}</b>${G.summary.deckLeft === 0 ? '<br>⚠️ 牌庫已經抽完，下一回合是最後一回合！' : ''}</p>` : '') });
+  }
+  if (G.phase === 'dev') q.push({ k: 'dev', t: `第 ${G.round} 回合・演化階段${G.final ? '（最後一回合）' : ''}`, sub: `從 ${nm(G.players[G.first].id)} 開始輪流`, body: `<ul class="phl"><li>每次出 <b>1 張</b>牌：卡背朝上＝新動物，或當性狀加到動物身上。</li><li>不想出或沒有牌了，就按「跳過」。跳過後這個階段不能再出牌。</li><li>所有人都跳過後，進入食物供給。</li></ul>` });
+  if (G.phase === 'feed') {
+    q.push({ k: 'food', t: `第 ${G.round} 回合・食物供給`, sub: `${nm(G.players[G.first].id)} 擲骰子決定中央的紅色食物`, dice: true });
+    q.push({ k: 'feed', t: `第 ${G.round} 回合・進食階段`, sub: `中央有 ${G.dice.reduce((x, y) => x + y, 0) + G.bonus} 個紅色食物`, body: `<ul class="phl"><li>輪流做 <b>1 個</b>動作：拿 1 個紅色食物、用肉食獵食、或燃燒脂肪。</li><li>掠奪、踐踏、冬眠不佔動作。</li><li>不想再行動就按「結束進食」，之後這回合不能再進食。所有人都結束後，進入滅絕與抽牌。</li></ul>` });
+  }
+  phQ.push(...q);
+  pumpPhase();
+}
+function pumpPhase() {
+  if (phShowing || !phQ.length) return;
+  if (!$('startFx').classList.contains('hide')) { setTimeout(pumpPhase, 400); return; }
+  phShowing = true;
+  const P = phQ[0];
+  if (P.dice) { render(); diceShow(P, () => { phQ.shift(); phShowing = false; render(); pumpPhase(); }); return; }
+  $('phaseIn').innerHTML = `<div class="phtag">${{ dev: '① 演化', food: '② 食物供給', feed: '③ 進食', end: '④ 滅絕・抽牌' }[P.k]}</div>
+    <h2>${esc(P.t)}</h2><p class="phsub">${esc(P.sub)}</p>${P.body || ''}<button class="hot" id="phGo">${P.k === 'end' && G.phase === 'over' ? '看最終結果' : '繼續'}</button>`;
+  $('phaseFx').classList.remove('hide');
+  $('phaseFx').dataset.k = P.k;
+  $('phGo').onclick = () => { $('phaseFx').classList.add('hide'); phQ.shift(); phShowing = false; render(); pumpPhase(); if (!phaseOpen()) tickAI(); };
+}
+
 // ---------- 動作提示 ----------
 const EVI = { take: '🍎', attack: '🦖', kill: '💀', escape: '💨', tail: '🦎', mimic: '🎭', pirate: '🦅', trample: '🦬', burn: '🔥', hib: '💤', trait: '🧬', para: '🪲', animal: '🥚', pass: '✋', dead: '☠️', scav: '🦴' };
 let evSeen = null, flashes = {}, bannerQ = [], bannerT = 0;
 const fx = id => flashes[id] && flashes[id].until > Date.now() ? flashes[id].cls : '';
 function nameA(id) { const q = E.owner(G, id), a = id && E.animal(G, id); return q && a ? `${q.id === me ? '你' : q.name} 的動物 ${q.an.indexOf(a) + 1}` : '一隻動物'; }
 function evText(e) {
+  const nA = id => (id === e.a && e.la) || (id === e.t && e.lt) ? ((id === e.a ? e.la : e.lt).replace(/^(.*?) 的/, (m, n) => (G.players.find(p => p.name === n && p.id === me) ? '你' : n) + ' 的')) : nameA(id);
   const P = G.players.find(p => p.id === e.pid), who = P ? (P.id === me ? '你' : P.name) : '';
   switch (e.k) {
-    case 'take': return `${nameA(e.a)} 拿了 1 個紅色食物`;
-    case 'attack': return `${nameA(e.a)} 正在獵食 ${nameA(e.t)}！`;
-    case 'kill': return `${nameA(e.a)} 吃掉了獵物，得 2 個藍色食物`;
-    case 'escape': return `${nameA(e.a)} 敏捷逃脫成功！`;
-    case 'tail': return `${nameA(e.a)} 斷尾逃脫！`;
-    case 'mimic': return `${nameA(e.a)} 擬態，攻擊轉給 ${nameA(e.t)}`;
-    case 'pirate': return `${nameA(e.a)} 從 ${nameA(e.t)} 掠奪了 1 個食物`;
-    case 'trample': return `${nameA(e.a)} 踐踏，中央少了 1 個食物`;
-    case 'burn': return `${nameA(e.a)} 燃燒脂肪`;
-    case 'hib': return `${nameA(e.a)} 進入冬眠`;
+    case 'take': return `${nA(e.a)} 拿了 1 個紅色食物`;
+    case 'attack': return `${nA(e.a)} 正在獵食 ${nA(e.t)}！`;
+    case 'kill': return `${nA(e.a)} 吃掉了獵物，得 2 個藍色食物`;
+    case 'escape': return `${nA(e.a)} 敏捷逃脫成功！`;
+    case 'tail': return `${nA(e.a)} 斷尾逃脫！`;
+    case 'mimic': return `${nA(e.a)} 擬態，攻擊轉給 ${nA(e.t)}`;
+    case 'pirate': return `${nA(e.a)} 從 ${nA(e.t)} 掠奪了 1 個食物`;
+    case 'trample': return `${nA(e.a)} 踐踏，中央少了 1 個食物`;
+    case 'burn': return `${nA(e.a)} 燃燒脂肪`;
+    case 'hib': return `${nA(e.a)} 進入冬眠`;
     case 'trait': return `${who} 替動物加上新性狀`;
-    case 'para': return `${who} 在 ${nameA(e.a)} 身上放了寄生蟲！`;
+    case 'para': return `${who} 在 ${nA(e.a)} 身上放了寄生蟲！`;
     case 'animal': return `${who} 出了一隻新動物`;
     case 'pass': return e.ph === 'dev' ? `${who} 跳過演化` : `${who} 結束進食`;
     case 'dead': return `${who} 有 ${e.t} 隻動物滅絕`;
-    case 'scav': return `${nameA(e.a)} 腐食，得 1 個藍色食物`;
+    case 'scav': return `${nA(e.a)} 腐食，得 1 個藍色食物`;
   }
   return '';
 }
@@ -322,7 +398,35 @@ function events() {
   });
   if (bannerQ.length > 4) bannerQ = bannerQ.slice(-4);
   if (fresh.length) setTimeout(() => { if (G) render(); }, 2300);
+  if (!reduceMo()) requestAnimationFrame(() => fresh.forEach(animEv));
   pumpBanner();
+}
+const rectOf = id => { const el = document.querySelector(`#game .an[data-s="${id}"]`); return el ? el.getBoundingClientRect() : posCache[id]; };
+function flyTok(from, to, blue, delay) {
+  if (!from || !to) return;
+  const t = document.createElement('div');
+  t.className = 'flyTok' + (blue ? ' blue' : '');
+  t.style.left = from.left + from.width / 2 - 9 + 'px'; t.style.top = from.top + from.height / 2 - 9 + 'px';
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.transform = `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 3 - from.top - from.height / 2}px) scale(.8)`; }, 30 + (delay || 0));
+  setTimeout(() => { t.style.opacity = 0; }, 760 + (delay || 0));
+  setTimeout(() => t.remove(), 1000 + (delay || 0));
+}
+function arrow(a, b) {
+  if (!a || !b) return;
+  const x1 = a.left + a.width / 2, y1 = a.top + a.height / 2, x2 = b.left + b.width / 2, y2 = b.top + b.height / 2;
+  const mx = (x1 + x2) / 2 + (y2 - y1) * 0.2, my = (y1 + y2) / 2 - (x2 - x1) * 0.2;
+  const svg = $('fxSvg');
+  svg.innerHTML = `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}"/><text class="claw" x="${x2 - 17}" y="${y2 + 12}">💥</text>`;
+  clearTimeout(arrow.t); arrow.t = setTimeout(() => { svg.innerHTML = ''; }, 1500);
+}
+function animEv(e) {
+  const pool = $('oasis').getBoundingClientRect();
+  if (e.k === 'take') flyTok(pool, rectOf(e.a), false);
+  else if (e.k === 'attack') arrow(rectOf(e.a), rectOf(e.t));
+  else if (e.k === 'kill') { const r = rectOf(e.a), t = posCache[e.t] || rectOf(e.t); flyTok(t, r, true); flyTok(t, r, true, 180); }
+  else if (e.k === 'pirate') flyTok(rectOf(e.t), rectOf(e.a), false);
+  else if (e.k === 'trample') { const t = document.createElement('div'); t.className = 'flyTok'; t.style.left = pool.left + pool.width / 2 + 'px'; t.style.top = pool.top + 'px'; document.body.appendChild(t); setTimeout(() => { t.style.transform = 'translateY(60px) scale(.2)'; t.style.opacity = 0; }, 30); setTimeout(() => t.remove(), 900); }
 }
 function pumpBanner() {
   if (bannerT || !bannerQ.length) return;
@@ -376,26 +480,24 @@ function startFx() {
 }
 $('startFx').onclick = () => { $('startFx').classList.add('hide'); animUntil = 0; tickAI(); };
 
-// ---------- 進食階段擲骰動畫 ----------
-function rollFx() {
-  const key = G.round + ':' + G.dice.join(',');
-  if (diceShown === key) return;
-  diceShown = key;
+// ---------- 食物供給擲骰動畫 ----------
+function diceShow(P, done) {
   const dur = reduceMo() ? 600 : 1500;
-  animUntil = Math.max(animUntil, Date.now()) + dur + 900;
   const row = $('diceRow'), fx = $('diceFx');
   $('diceSum').textContent = '';
-  $('diceWho').textContent = `第 ${G.round} 回合・${G.players[G.first].name} 擲骰子決定食物`;
+  $('diceWho').textContent = P.t + '｜' + P.sub;
+  $('diceGo').classList.add('hide');
   fx.classList.remove('hide');
   const spin = setInterval(() => { row.innerHTML = G.dice.map(() => dieHtml(1 + Math.floor(Math.random() * 6))).join(''); }, 90);
   setTimeout(() => {
     clearInterval(spin);
     row.innerHTML = G.dice.map(v => dieHtml(v, 'stop')).join('');
     $('diceSum').textContent = `${G.dice.join(' + ')}${G.bonus ? ' + ' + G.bonus : ''} ＝ ${G.dice.reduce((x, y) => x + y, 0) + G.bonus} 個紅色食物`;
-    setTimeout(() => fx.classList.add('hide'), 1100);
+    $('diceRule').textContent = { 2: '2 人：1 顆骰子 + 2', 3: '3 人：2 顆骰子', 4: '4 人：2 顆骰子 + 2' }[G.players.length] || '';
+    $('diceGo').classList.remove('hide');
+    $('diceGo').onclick = () => { fx.classList.add('hide'); done(); };
   }, dur);
 }
-$('diceFx').onclick = () => $('diceFx').classList.add('hide');
 
 // ---------- 底部選單 ----------
 function sheet(title, desc, opts, noCancel) {
@@ -487,7 +589,7 @@ $('btnMain').onclick = () => {
   play({ type: G.phase === 'feed' && G.mainDone ? 'end' : 'pass' });
 };
 $('btnQuit').onclick = () => sheet('要離開遊戲嗎？', mode === 'online' ? '你可以用同一個房間代碼再回來。' : '目前的對局會消失。', [{ label: '離開', cls: 'hot', fn: quit }]);
-function quit() { clearTimeout(aiTimer); if (unsub) { try { unsub(); } catch (e) {} unsub = null; } if (rel) { try { rel.close(); } catch (e) {} rel = null; } clearInterval(beat); clearTimeout(joinTimer); guests = {}; isHost = false; G = null; lobby = null; mode = 'local'; show('home'); }
+function quit() { clearTimeout(aiTimer); if (unsub) { try { unsub(); } catch (e) {} unsub = null; } if (rel) { try { rel.close(); } catch (e) {} rel = null; } clearInterval(beat); clearTimeout(joinTimer); guests = {}; isHost = false; G = null; lobby = null; mode = 'local'; document.body.classList.remove('ingame', 'portrait'); $('rotateHint').classList.add('hide'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} show('home'); }
 function toast(m) { $('barMsg').textContent = m; }
 
 // ---------- 執行動作 ----------
@@ -541,6 +643,7 @@ function tickAI() {
   if (!G || G.phase === 'over' || !amHost()) return;
   const c = cur();
   if (!c.ai) return;
+  if (phaseOpen() || !$('startFx').classList.contains('hide')) { aiTimer = setTimeout(tickAI, 500); return; }
   aiTimer = setTimeout(() => {
     if (!G || cur().id !== c.id) return;
     let r = E.act(G, c.id, E.aiMove(G, c.id));
