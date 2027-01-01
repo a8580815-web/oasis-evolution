@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>綠洲演化錄</title>
+<meta name="claude:search" content="綠洲演化錄是一款原創的動物演化卡牌遊戲，每張牌可以蓋著出成新動物，或當作特徵加到動物身上，擲骰子決定沙漠綠洲的食物，沒吃飽的動物會滅絕，掠食者還能獵殺其他玩家的動物。可以單人對戰電腦，也能建立線上房間和朋友連線對戰。畫面是手機直向的 2D 卡牌風格，以沙漠黃和綠洲藍綠色為主。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe2c4,#121e1d);--ink:light-dark(#2b2118,#f2e8d2);--mute:light-dark(#7a6a52,#a9b6ad);--teal:light-dark(#0f5c56,#1b7a71);--deep:light-dark(#0b3f3b,#0a2a28);--acc:#e4572e;--card:light-dark(#fff8ea,#1c2d2b);--line:light-dark(#d9c7a3,#2e4542);--gold:#e9b949}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.1;margin:0}
+button{font:inherit;min-height:44px;border-radius:12px;border:0;padding:8px 14px;cursor:pointer;background:var(--teal);color:#fff;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.hot{background:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;width:100%}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= 首頁 ================= -->
+<style>
+#home{min-height:100vh;display:flex;flex-direction:column;background:var(--deep);color:#f6ecd4}
+#poster{position:relative;flex:0 0 auto}
+#poster svg{display:block;width:100%;height:auto;max-height:52vh}
+#poster .ttl{position:absolute;left:0;right:0;top:7%;text-align:center}
+#poster h1{font-size:clamp(38px,11vw,56px);color:#fff7e2;text-shadow:0 3px 0 #0b3f3b88}
+#poster p{margin:6px 0 0;font-size:15px;color:#fde9b8}
+.homebox{padding:18px 18px 28px;display:grid;gap:12px;max-width:520px;width:100%;margin:0 auto}
+.homebox label{font-size:14px;color:#d6e6df}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:#ffffff14;border:2px solid #ffffff2a}
+.seg button.on{background:var(--gold);color:#2b2118;border-color:var(--gold)}
+.note{font-size:13px;color:#cfe0d9;margin:0}
+#home .ghost{color:#f6ecd4;border-color:#ffffff40}
+</style>
+<section id="home">
+  <div id="poster">
+    <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a65a"/><stop offset=".55" stop-color="#f7d58b"/><stop offset="1" stop-color="#f3e2b3"/></linearGradient>
+        <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb3a8"/><stop offset="1" stop-color="#0f6b63"/></linearGradient>
+      </defs>
+      <rect width="400" height="260" fill="url(#sky)"/>
+      <circle cx="345" cy="128" r="26" fill="#fff3c9"/>
+      <path d="M0 170 Q80 130 170 160 T400 150 V260 H0Z" fill="#e0b672"/>
+      <path d="M0 200 Q120 170 230 195 T400 185 V260 H0Z" fill="#cf9a55"/>
+      <ellipse cx="200" cy="212" rx="120" ry="26" fill="url(#pool)"/>
+      <ellipse cx="180" cy="206" rx="50" ry="6" fill="#ffffff55"/>
+      <g fill="#2f5d3a">
+        <path d="M110 205 q4-40 10-70" stroke="#7a5230" stroke-width="6" fill="none"/>
+        <path d="M120 135 q-30-6-44 12 q24-4 44-10z M120 135 q28-10 44 6 q-24 0-44-4z M120 135 q-12-24-34-26 q16 14 34 28z M120 135 q14-22 38-22 q-20 10-38 24z"/>
+        <path d="M290 208 q-3-34-12-60" stroke="#7a5230" stroke-width="6" fill="none"/>
+        <path d="M278 148 q-28-4-40 14 q22-6 40-12z M278 148 q26-12 42 2 q-22 0-42-0z M278 148 q-8-22-30-26 q14 14 30 28z M278 148 q16-20 38-18 q-22 8-38 20z"/>
+      </g>
+      <g>
+        <ellipse cx="150" cy="238" rx="16" ry="9" fill="#8c6a3c"/><circle cx="138" cy="232" r="6" fill="#8c6a3c"/>
+        <ellipse cx="258" cy="236" rx="11" ry="7" fill="#5c7a52"/><circle cx="268" cy="231" r="5" fill="#5c7a52"/>
+        <path d="M330 222 l18-10 6 10 -8 4z" fill="#c2452d"/>
+      </g>
+    </svg>
+    <div class="ttl"><h1>綠洲演化錄</h1><p>在乾涸的沙漠裡，讓你的動物活下去</p></div>
+  </div>
+  <div class="homebox">
+    <label for="nick">你的暱稱</label>
+    <input id="nick" maxlength="10" placeholder="輸入暱稱">
+    <label>電腦對手人數</label>
+    <div class="seg" id="aiSeg"><button data-n="1">1 位</button><button data-n="2" class="on">2 位</button><button data-n="3">3 位</button></div>
+    <button class="hot" id="btnLocal">單人對戰電腦</button>
+    <div class="row"><button id="btnCreate">建立線上房間</button></div>
+    <div class="row"><input id="codeIn" maxlength="4" placeholder="房間代碼" style="text-transform:uppercase"><button id="btnJoin">加入</button></div>
+    <p class="note" id="onlineNote"></p>
+    <button class="ghost" id="btnRules1">規則說明</button>
+  </div>
+</section>
+
+<!-- ================= 大廳 ================= -->
+<style>
+#lobby{min-height:100vh;padding:24px 18px;max-width:520px;margin:0 auto;display:grid;gap:14px;align-content:start}
+#lobby .code{font:900 52px/1 "Noto Serif TC",serif;letter-spacing:.2em;color:var(--teal);text-align:center;padding:16px;border:3px dashed var(--line);border-radius:18px}
+#lobbyList{display:grid;gap:8px}
+#lobbyList div{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between}
+</style>
+<section id="lobby" class="hide">
+  <h2>線上房間</h2>
+  <p class="note" style="color:var(--mute)">把下面的代碼告訴朋友，他們在首頁輸入代碼就能加入（最多 4 人）。</p>
+  <div class="code" id="lobbyCode">----</div>
+  <div id="lobbyList"></div>
+  <div class="row"><button class="ghost" id="btnAddAI">加入電腦玩家</button><button class="hot" id="btnStart">開始遊戲</button></div>
+  <p class="note" id="lobbyNote" style="color:var(--mute)"></p>
+  <button class="ghost" id="btnLeave">離開房間</button>
+</section>
+
+<!-- ================= 遊戲 ================= -->
+<style>
+#game{max-width:620px;margin:0 auto;padding-bottom:20px}
+#top{position:sticky;top:0;z-index:5;background:var(--deep);color:#f6ecd4;padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#top b{font-family:"Noto Serif TC",serif;font-size:18px}
+#top .meta{font-size:13px;color:#cfe0d9}
+#top button{min-height:36px;padding:4px 10px;background:#ffffff1c;font-size:14px}
+#turnBar{padding:8px 12px;font-weight:700;font-size:15px;background:var(--gold);color:#2b2118}
+#turnBar.wait{background:var(--line);color:var(--ink);font-weight:500}
+#oasis{position:relative;margin:10px 12px;border-radius:18px;overflow:hidden;background:linear-gradient(#f3c77a,#e2b06a);color:#2b2118}
+#oasis svg{display:block;width:100%;height:120px}
+#oasis .num{position:absolute;left:50%;top:44px;transform:translateX(-50%);text-align:center}
+#oasis .num b{font:900 40px/1 "Noto Serif TC",serif;color:#fff;text-shadow:0 2px 0 #0b3f3b}
+#oasis .num span{display:block;font-size:12px;color:#fff;font-weight:700;text-shadow:0 1px 0 #0b3f3b}
+#oasis .ev{position:absolute;left:10px;top:8px;background:#fff8eaee;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:700}
+#oasis .pend{position:absolute;right:10px;top:8px;background:#fff8eaee;border-radius:10px;padding:3px 10px;font-size:13px}
+#logBox{margin:0 12px;font-size:13px;color:var(--mute);min-height:20px}
+#logBox div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sect{margin:12px 12px 4px;display:flex;justify-content:space-between;align-items:baseline}
+.sect h3{font-size:18px}
+.sect small{color:var(--mute);font-size:13px}
+#opps{display:grid;gap:8px;margin:0 12px}
+.opp{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px}
+.opp.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.opp header{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.opp header b{font-size:15px}
+.minis{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.mini{flex:0 0 auto;width:112px;border-radius:10px;border:2px solid var(--line);padding:5px 6px;background:var(--bg);font-size:12px}
+.mini.tgt{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);cursor:pointer;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 5px #e4572e55}}
+.mini .st{display:flex;gap:6px;font-weight:700;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.chip{display:inline-flex;align-items:center;gap:2px;border-radius:8px;padding:1px 5px;color:#fff;font-size:11px;font-weight:700}
+.chip svg{width:12px;height:12px}
+#mySp{display:flex;gap:10px;overflow-x:auto;padding:4px 12px 8px;scroll-snap-type:x mandatory}
+.sp{flex:0 0 auto;width:158px;scroll-snap-align:start;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;cursor:pointer;display:grid;gap:6px}
+.sp.sel{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.sp.can{border-color:var(--teal)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat{background:var(--bg);border-radius:10px;padding:4px 6px;text-align:center}
+.stat b{display:block;font:900 24px/1.1 "Noto Serif TC",serif}
+.stat span{font-size:11px;color:var(--mute)}
+.pips{display:flex;gap:3px;flex-wrap:wrap}
+.pip{width:14px;height:14px;border-radius:50%;border:2px solid var(--teal)}
+.pip.f{background:var(--teal)}
+.pip.s{border-color:var(--gold);background:var(--gold)}
+.ad{font-size:11px;color:var(--mute)}
+.tr{display:flex;align-items:center;gap:6px;border-radius:10px;padding:4px 6px;color:#fff;font-size:13px;font-weight:700}
+.tr svg{width:18px;height:18px;flex:none}
+.tr.empty{background:transparent;border:2px dashed var(--line);color:var(--mute);font-weight:400;justify-content:center}
+#hand{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 8px;scroll-snap-type:x mandatory}
+.card{position:relative;flex:0 0 auto;width:118px;height:168px;scroll-snap-align:start;border-radius:14px;padding:8px;color:#fff;display:flex;flex-direction:column;cursor:pointer;box-shadow:0 3px 0 #0003;border:2px solid #ffffff55}
+.card .ic{display:grid;place-items:center;height:58px;margin-top:6px}
+.card .ic svg{width:48px;height:48px}
+.card h4{margin:2px 0 2px;font:900 18px/1.1 "Noto Serif TC",serif}
+.card p{margin:0;font-size:11px;line-height:1.35;opacity:.95}
+.card .fv{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:#fff8ea;color:#2b5a2b;display:grid;place-items:center;font-weight:900;font-size:16px}
+.card.sel{outline:3px solid var(--gold);outline-offset:2px;transform:translateY(-6px)}
+#bar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:2px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center}
+#bar .msg{flex:1;font-size:14px}
+#sheet{position:fixed;inset:0;z-index:20;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+#sheet .in{background:var(--bg);width:100%;max-width:620px;border-radius:20px 20px 0 0;padding:16px;display:grid;gap:8px;max-height:80vh;overflow:auto}
+#sheet h3{font-size:20px}
+#sheet p{margin:0;color:var(--mute);font-size:14px}
+#over,#rules{position:fixed;inset:0;z-index:30;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+#over .in,#rules .in{background:var(--bg);border-radius:20px;padding:18px;max-width:520px;width:100%;max-height:88vh;overflow:auto;display:grid;gap:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+td:first-child,th:first-child{text-align:left}
+#rules h3{font-size:18px;margin-top:6px}
+#rules p,#rules li{font-size:14px}
+#rules .tr{margin:4px 0}
+/* 電腦寬螢幕：左右兩欄 */
+@media (min-width:900px){
+  #game{max-width:1280px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"top top" "turn turn" "oasis me" "log me" "oh me" "opps me" "bar bar";grid-template-rows:auto auto auto auto auto 1fr auto;column-gap:16px;align-items:start}
+  #top{grid-area:top}#turnBar{grid-area:turn}#oasis{grid-area:oasis}#logBox{grid-area:log}#oppHead{grid-area:oh}#opps{grid-area:opps}#bar{grid-area:bar}
+  #meCol{grid-area:me;position:sticky;top:96px}
+  #oasis svg{height:150px}
+  #mySp,#hand{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none}
+  .sp{width:180px}
+  .card{width:132px;height:184px}
+  .card:hover,.sp:hover{transform:translateY(-3px)}
+  .mini{width:128px}
+  #logBox div{white-space:normal}
+}
+/* 擲骰子動畫 */
+#diceFx{position:fixed;inset:0;z-index:25;background:#0b3f3bcc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff}
+#diceFx .dice{display:flex;gap:16px}
+.die{width:74px;height:74px;border-radius:16px;background:#fff8ea;box-shadow:0 6px 0 #c9b48a;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px;animation:roll .18s linear infinite}
+.die.stop{animation:land .35s ease-out}
+.die i{width:13px;height:13px;border-radius:50%;background:#2b2118;place-self:center;visibility:hidden}
+.die i.on{visibility:visible}
+@keyframes roll{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(14deg) translateY(-10px)}100%{transform:rotate(0) translateY(0)}}
+@keyframes land{0%{transform:scale(1.3) rotate(-20deg)}100%{transform:scale(1) rotate(0)}}
+#diceFx b{font:900 34px/1 "Noto Serif TC",serif}
+#diceFx span{font-size:15px;color:#d6e6df}
+</style>
+<section id="game" class="hide">
+  <div id="top"><div><b>綠洲演化錄</b> <span class="meta" id="meta"></span></div><div class="row" style="flex:none"><button id="btnRules2">規則</button><button id="btnQuit">離開</button></div></div>
+  <div id="turnBar"></div>
+  <div id="oasis">
+    <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 70 Q100 50 200 66 T400 60 V120 H0Z" fill="#d6a45e"/>
+      <ellipse cx="200" cy="80" rx="150" ry="30" fill="#1f8f84"/>
+      <ellipse cx="200" cy="74" rx="110" ry="16" fill="#3fb3a8"/>
+      <path d="M40 90 q3-30 8-52" stroke="#7a5230" stroke-width="5" fill="none"/><path d="M48 38 q-20-4-30 8 q16-3 30-8z M48 38 q20-8 32 4 q-16 0-32-4z M48 38 q-6-16-22-18 q10 10 22 18z" fill="#2f5d3a"/>
+      <path d="M356 92 q-3-28-9-48" stroke="#7a5230" stroke-width="5" fill="none"/><path d="M347 44 q-20-3-30 10 q16-4 30-10z M347 44 q18-9 31 2 q-16 0-31-2z M347 44 q-6-16-22-18 q10 10 22 18z" fill="#2f5d3a"/>
+    </svg>
+    <div class="ev" id="evTag"></div>
+    <div class="pend" id="pendTag"></div>
+    <div class="num"><b id="oasisNum">0</b><span>綠洲食物</span></div>
+  </div>
+  <div id="logBox"></div>
+  <div class="sect" id="oppHead"><h3>對手</h3><small id="deckInfo"></small></div>
+  <div id="opps"></div>
+  <div id="meCol">
+  <div class="sect"><h3>我的動物</h3><small id="myScore"></small></div>
+  <div id="mySp"></div>
+  <div class="sect"><h3>手牌</h3><small id="handInfo"></small></div>
+  <div id="hand"></div>
+  </div>
+  <div id="bar"><div class="msg" id="barMsg"></div><button class="hot" id="btnMain">完成</button></div>
+</section>
+
+<div id="diceFx" class="hide"><div class="dice" id="diceRow"></div><b id="diceSum"></b><span>擲骰子決定綠洲的食物</span></div>
+<div id="sheet" class="hide"><div class="in" id="sheetIn"></div></div>
+<div id="over" class="hide"><div class="in" id="overIn"></div></div>
+<div id="rules" class="hide"><div class="in" id="rulesIn"></div></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
