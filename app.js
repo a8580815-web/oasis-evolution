@@ -100,7 +100,7 @@ document.addEventListener('click', e => {
   info(t.name + (t.need ? `（食量 +${t.need}）` : '') + (t.pair ? '・互動性狀' : ''), t.txt, t.col, t.id);
 }, true);
 function info(title, txt, col, t) {
-  $('sheetIn').innerHTML = `<div class="infoHead" style="background:${col}">${t ? icon(t) : ''}<h3>${esc(title)}</h3></div><p style="color:var(--ink);font-size:15px">${esc(txt)}</p><button class="ghost" data-i="x">關閉</button>`;
+  $('sheetIn').innerHTML = `${t ? `<div class="infoPic" style="background-image:url(${art(t)})"></div>` : ''}<div class="infoHead" style="background:${col}">${t ? icon(t) : ''}<h3>${esc(title)}</h3></div><p style="color:var(--ink);font-size:15px">${esc(txt)}</p><button class="ghost" data-i="x">關閉</button>`;
   $('sheet').classList.remove('hide');
   $('sheetIn').querySelector('button').onclick = () => { $('sheet').classList.add('hide'); render(); };
 }
@@ -231,17 +231,18 @@ function bigAn(p, a, tg) {
     ${foodPips(a)}<div class="ad">已吃 ${a.food}/${E.need(a)}${E.fatCap(a) ? `・脂肪 ${a.fat}/${E.fatCap(a)}` : ''}${status(a) ? '・' + status(a) : ''}</div>
     <div class="chips big">${a.traits.map(t => chip(t)).join('')}${linkChips(p, a)}</div></div>`;
 }
+const art = t => `art/${t}.jpg?v=1`;
 function half(t, bottom) {
   const D = E.T[t];
   return `<div class="half ${bottom ? 'b' : ''}" style="--c:${D.col}">
-    <div class="art">${icon(t)}${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
+    <div class="art pic" style="background-image:url(${art(t)})">${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
     <h4>${esc(D.name)}</h4></div>`;
 }
 function cardHtml(cd) {
   const C = E.card(cd), D = E.T[C.t];
   if (C.b) return `<div class="card dual ${sel === cd ? 'sel' : ''}" data-c="${cd}">${half(C.t)}<div class="or">或</div>${half(C.b, true)}</div>`;
   return `<div class="card ${sel === cd ? 'sel' : ''}" data-c="${cd}" style="--c:${D.col}">
-    <div class="art big">${icon(C.t)}${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
+    <div class="art pic big" style="background-image:url(${art(C.t)})">${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
     <h4>${esc(D.name)}</h4><p>${esc(D.txt)}</p></div>`;
 }
 

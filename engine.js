@@ -12,10 +12,10 @@
     { id: 'mimic', name: '擬態', col: '#8a6fb0', need: 0, txt: '每回合一次，被攻擊時可把攻擊目標轉移到自己另一隻合法、可被這隻肉食動物攻擊的動物。' },
     { id: 'scav', name: '腐食', col: '#6b6b6b', need: 0, txt: '場上任何肉食動物獵食成功時，得 1 個藍色食物（需未吃飽或有空脂肪）。每次只有 1 隻腐食動物發動，依玩家順位先到先得。肉食動物不能有腐食。' },
     { id: 'tail', name: '斷尾', col: '#a0522d', need: 0, txt: '被攻擊時丟掉這隻動物身上任意 1 張性狀（含斷尾本身或互動性狀），獵食立即失敗。攻擊方得 1 個藍色食物，且仍算已獵食過。' },
-    { id: 'trample', name: '踐踏', col: '#7a8c3c', need: 0, txt: '輪到你時，可以從中央移除 1 個紅色食物，不佔用拿食物的動作。若你還有動物能進食且中央有食物，要先讓動物進食。' },
+    { id: 'trample', name: '踐踏', col: '#7a8c3c', need: 0, txt: '每次輪到你時，可以從中央移除 1 個紅色食物，不佔用拿食物或獵食的動作。' },
     { id: 'burrow', name: '穴居', col: '#8c5a3c', need: 0, txt: '已吃飽時，肉食動物不能攻擊牠。吃飽後仍可把食物存進空的脂肪組織。' },
-    { id: 'camo', name: '偽裝', col: '#4f8a3c', need: 0, txt: '肉食動物必須有「銳眼」才能攻擊牠。' },
-    { id: 'sharp', name: '銳眼', col: '#b5782a', need: 0, txt: '可以無視對方的「偽裝」進行獵食。' },
+    { id: 'camo', name: '偽裝', col: '#4f8a3c', need: 0, txt: '肉食動物必須有「銳目」才能攻擊牠。' },
+    { id: 'sharp', name: '銳目', col: '#b5782a', need: 0, txt: '可以無視對方的「偽裝」進行獵食。' },
     { id: 'poison', name: '毒液', col: '#7b3fa0', need: 0, txt: '吃掉牠的肉食動物中毒，在本回合滅絕階段死亡。' },
     { id: 'pirate', name: '掠奪', col: '#9c3b3b', need: 0, txt: '輪到你時，從任一隻未吃飽的動物身上偷 1 個食物（紅或藍，不能偷脂肪），不佔用拿食物的動作。每回合一次；已吃飽且沒有空脂肪時不能用。' },
     { id: 'hib', name: '冬眠', col: '#3c6f8c', need: 0, txt: '進食階段可以冬眠，立刻視為吃飽。不能連續兩回合使用，也不能在最後一回合使用。' },
@@ -220,8 +220,7 @@
     return out;
   }
   function canTrample(s, p, a) {
-    if (s.phase !== 'feed' || !has(a, 'trample') || a.trUsed || s.oasis <= 0) return false;
-    return s.mainDone || !p.an.some(x => canGet(s, x));
+    return s.phase === 'feed' && has(a, 'trample') && a.trT !== s.tn && s.oasis > 0;
   }
   function mainOpts(s, p) { return p.an.some(a => canTake(s, a) || canBurn(s, a) || targets(s, p, a).length); }
   function freeOpts(s, p) { return p.an.some(a => canHib(s, a) || pirTargets(s, a).length || canTrample(s, p, a)); }
@@ -252,8 +251,8 @@
       an.pirUsed = true; t.food--; give(s, an, 'blue', new Set());
       log(s, `${label(s, an)} 從 ${label(s, t)} 身上掠奪了 1 個食物`, p);
     } else if (a.type === 'trample') {
-      if (!canTrample(s, p, an)) return err(s.mainDone || s.oasis <= 0 ? '現在不能踐踏' : '你還有動物能進食，要先讓動物進食');
-      an.trUsed = true; s.oasis--;
+      if (!canTrample(s, p, an)) return err('現在不能踐踏');
+      an.trT = s.tn; s.oasis--;
       log(s, `${label(s, an)} 踐踏，移除 1 個紅色食物`, p);
     } else if (a.type === 'attack') {
       if (!targets(s, p, an).some(x => x.an === a.tan)) return err('不能攻擊這隻動物');
@@ -341,7 +340,7 @@
   }
 
   function nextFeed(s, fromStart) {
-    s.mainDone = false;
+    s.mainDone = false; s.tn = (s.tn || 0) + 1;
     const n = s.players.length;
     for (let k = fromStart ? 0 : 1; k <= n; k++) {
       const j = (s.turn + k) % n, q = s.players[j];
@@ -362,9 +361,13 @@
     });
     if (s.final) return finish(s);
     const n = s.players.length;
-    for (let k = 0; k < n; k++) {
-      const p = s.players[(s.first + k) % n];
-      if (!p.an.length && !p.hand.length) draw(s, p, 6); else draw(s, p, 1 + p.an.length);
+    const want = s.players.map(p => (!p.an.length && !p.hand.length) ? 6 : 1 + p.an.length);
+    for (let more = true; more && s.deck.length;) {
+      more = false;
+      for (let k = 0; k < n && s.deck.length; k++) {
+        const i = (s.first + k) % n;
+        if (want[i] > 0) { s.players[i].hand.push(s.deck.pop()); want[i]--; more = true; }
+      }
     }
     if (!s.deck.length) log(s, '牌庫抽完了，下一回合是最後一回合！');
     s.first = (s.first + 1) % n;
