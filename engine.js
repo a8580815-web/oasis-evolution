@@ -1,33 +1,41 @@
-// 綠洲演化錄 v2 — 遊戲核心（原創卡片設計）
-// 一張牌兩用：蓋著出成新動物，或當特徵加到動物身上。
+// 綠洲演化錄 v3 — 遊戲核心（依「演化論：物種起源」規則）
 (function (root) {
   'use strict';
 
-  // need：這個特徵讓動物多吃幾個；pair：要連結自己兩隻動物；foe：只能放在對手動物上
+  // need：食量增加；pair：放在自己兩隻動物之間；foe：只能放在別人的動物上
   const TRAITS = [
-    { id: 'pred', name: '掠食', col: '#c2452d', need: 1, n: 8, txt: '食量 +1。每回合可攻擊一次其他玩家的動物：獵物死亡，掠食者從土壤得到 2 個食物。' },
-    { id: 'giant', name: '巨體', col: '#6d4c8f', need: 1, n: 5, txt: '食量 +1。只有同樣「巨體」的掠食者能攻擊牠。' },
-    { id: 'aqua', name: '水棲', col: '#2b7fa6', need: 0, n: 5, txt: '只有「水棲」掠食者能攻擊牠；水棲掠食者也只能攻擊水棲動物。' },
-    { id: 'camo', name: '保護色', col: '#4f8a3c', need: 0, n: 5, txt: '只有帶「敏銳」的掠食者能攻擊牠。' },
-    { id: 'keen', name: '敏銳', col: '#b5782a', need: 0, n: 5, txt: '可以攻擊有「保護色」的動物，也不會被「哨兵」擋下。' },
-    { id: 'venom', name: '毒腺', col: '#7b3fa0', need: 0, n: 5, txt: '獵殺牠的掠食者中毒，回合結束時死亡。' },
-    { id: 'fat', name: '儲脂', col: '#a8733c', need: 0, n: 6, txt: '吃飽後還能多存 1 個食物，下回合覓食開始時先吃。可以疊加多張。' },
-    { id: 'graze', name: '反芻', col: '#5c9a52', need: 0, n: 5, txt: '從綠洲進食時，一次拿 2 個食物。' },
-    { id: 'root', name: '掘根', col: '#8c5a3c', need: 0, n: 5, txt: '覓食開始時，從土壤得到 1 個食物。' },
-    { id: 'sentinel', name: '哨兵', col: '#3c6f8c', need: 0, n: 5, txt: '每回合第一次被攻擊時，攻擊無效。' },
-    { id: 'scav', name: '清道夫', col: '#6b6b6b', need: 0, n: 5, txt: '其他動物被獵殺時，從土壤得到 1 個食物。' },
-    { id: 'migr', name: '遷徙', col: '#c08a2e', need: 0, n: 4, txt: '綠洲沒有食物時，每回合可以從土壤拿 1 個食物。' },
-    { id: 'brood', name: '育幼', col: '#d08a9a', need: 1, n: 4, txt: '食量 +1。回合結束時如果吃飽，免費多一隻新動物。' },
-    { id: 'para', name: '寄生', col: '#5a5a2e', need: 2, n: 4, foe: true, txt: '只能放在對手的動物上。那隻動物食量 +2。' },
-    { id: 'buddy', name: '結伴', col: '#2f8f6f', need: 0, n: 5, pair: true, txt: '連結你的兩隻動物。其中一隻從綠洲進食時，另一隻從土壤得到 1 個食物。' },
-    { id: 'guard', name: '護衛', col: '#9c3b3b', need: 0, n: 5, pair: true, txt: '連結你的兩隻動物。其中一隻被攻擊時，如果另一隻已經吃飽，就用 1 個食物擋下攻擊。' }
+    { id: 'carn', name: '肉食', col: '#c2452d', need: 1, txt: '進食時可以不拿紅色食物，改為獵食任一隻動物（別人或自己的）。成功吃掉牠得 2 個藍色食物。每回合一次；已吃飽且沒有空脂肪時不能獵食。' },
+    { id: 'giant', name: '巨化', col: '#6d4c8f', need: 1, txt: '只有巨化的肉食動物能獵食牠。' },
+    { id: 'para', name: '寄生蟲', col: '#5a5a2e', need: 2, foe: true, txt: '只能放在別人的動物上。' },
+    { id: 'swim', name: '水生', col: '#2b7fa6', need: 0, txt: '只有水生肉食動物能獵食牠；水生肉食動物也只能獵食水生動物。' },
+    { id: 'run', name: '敏捷', col: '#d08a2e', need: 0, txt: '被肉食動物攻擊時擲 1 顆骰子：4、5、6 逃脫成功。失敗後仍可發動「斷尾」。' },
+    { id: 'mimic', name: '擬態', col: '#8a6fb0', need: 0, txt: '每回合一次，被攻擊時可把攻擊目標轉移到自己另一隻合法、可被這隻肉食動物攻擊的動物。' },
+    { id: 'scav', name: '腐食', col: '#6b6b6b', need: 0, txt: '場上任何肉食動物獵食成功時，得 1 個藍色食物（需未吃飽或有空脂肪）。每次只有 1 隻腐食動物發動，依玩家順位先到先得。肉食動物不能有腐食。' },
+    { id: 'tail', name: '斷尾', col: '#a0522d', need: 0, txt: '被攻擊時丟掉這隻動物身上任意 1 張性狀（含斷尾本身或互動性狀），獵食立即失敗。攻擊方得 1 個藍色食物，且仍算已獵食過。' },
+    { id: 'trample', name: '踐踏', col: '#7a8c3c', need: 0, txt: '輪到你時，可以從中央移除 1 個紅色食物，不佔用拿食物的動作。若你還有動物能進食且中央有食物，要先讓動物進食。' },
+    { id: 'burrow', name: '穴居', col: '#8c5a3c', need: 0, txt: '已吃飽時，肉食動物不能攻擊牠。吃飽後仍可把食物存進空的脂肪組織。' },
+    { id: 'camo', name: '偽裝', col: '#4f8a3c', need: 0, txt: '肉食動物必須有「銳眼」才能攻擊牠。' },
+    { id: 'sharp', name: '銳眼', col: '#b5782a', need: 0, txt: '可以無視對方的「偽裝」進行獵食。' },
+    { id: 'poison', name: '毒液', col: '#7b3fa0', need: 0, txt: '吃掉牠的肉食動物中毒，在本回合滅絕階段死亡。' },
+    { id: 'pirate', name: '掠奪', col: '#9c3b3b', need: 0, txt: '輪到你時，從任一隻未吃飽的動物身上偷 1 個食物（紅或藍，不能偷脂肪），不佔用拿食物的動作。每回合一次；已吃飽且沒有空脂肪時不能用。' },
+    { id: 'hib', name: '冬眠', col: '#3c6f8c', need: 0, txt: '進食階段可以冬眠，立刻視為吃飽。不能連續兩回合使用，也不能在最後一回合使用。' },
+    { id: 'fat', name: '脂肪組織', col: '#c79a3a', need: 0, txt: '吃飽後還能再存 1 個脂肪（黃色），可以疊加多張。輪到你時可以燃燒脂肪換成藍色食物。' },
+    { id: 'comm', name: '溝通', col: '#2f8f6f', need: 0, pair: true, txt: '放在自己兩隻動物之間。其中一隻從中央拿到紅色食物時，另一隻也從中央拿 1 個紅色食物。' },
+    { id: 'coop', name: '合作', col: '#2f7f9f', need: 0, pair: true, txt: '放在自己兩隻動物之間。其中一隻得到食物時，另一隻得到 1 個藍色食物。燃燒脂肪不會觸發。' },
+    { id: 'sym', name: '共生', col: '#4b6b9b', need: 0, pair: true, txt: '放在自己兩隻動物之間，一隻是宿主、一隻是共生者。宿主吃飽前，共生者不能取得食物；宿主活著時，共生者不能被獵食。' }
   ];
   const T = {};
   TRAITS.forEach(t => (T[t.id] = t));
-  const CARDS = [];
-  TRAITS.forEach(t => { for (let i = 0; i < t.n; i++) CARDS.push({ t: t.id }); });
 
-  // 骰子食物：依人數
+  // 84 張牌：t 上方性狀，b 下方性狀（雙性狀卡二選一）
+  const DECK = [
+    ['swim', null, 8], ['run', null, 4], ['mimic', null, 4], ['scav', null, 4], ['sym', null, 4], ['pirate', null, 4], ['tail', null, 4],
+    ['comm', 'carn', 4], ['hib', 'carn', 4], ['poison', 'carn', 4], ['coop', 'carn', 4], ['giant', 'carn', 4], ['para', 'carn', 4],
+    ['trample', 'fat', 4], ['giant', 'fat', 4], ['coop', 'fat', 4], ['burrow', 'fat', 4], ['camo', 'fat', 4], ['sharp', 'fat', 4], ['para', 'fat', 4]
+  ];
+  const CARDS = [];
+  DECK.forEach(([t, b, n]) => { for (let i = 0; i < n; i++) CARDS.push({ t, b }); });
+
   const DICE = { 2: [1, 2], 3: [2, 0], 4: [2, 2] }; // [骰子數, 加值]
 
   // ---------- 亂數 ----------
@@ -42,236 +50,323 @@
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
+  const die = s => 1 + Math.floor(rnd(s) * 6);
 
   // ---------- 工具 ----------
   const card = id => CARDS[id];
+  const sideOf = (id, side) => (side && CARDS[id].b) ? CARDS[id].b : CARDS[id].t;
   const pl = (s, pid) => s.players.find(p => p.id === pid);
   const has = (a, t) => a.traits.includes(t);
   const count = (a, t) => a.traits.filter(x => x === t).length;
   const need = a => 1 + a.traits.reduce((x, t) => x + T[t].need, 0);
   const fatCap = a => count(a, 'fat');
-  const full = a => a.fed >= need(a);
-  const space = a => Math.max(0, need(a) - a.fed) + (full(a) ? fatCap(a) - a.fat : fatCap(a) - a.fat);
-  const hungry = a => a.fed < need(a);
+  const full = a => a.hib || a.food >= need(a);
+  const space = a => (full(a) ? 0 : need(a) - a.food) + (fatCap(a) - a.fat);
   function owner(s, aid) { return s.players.find(p => p.an.some(a => a.id === aid)); }
   function animal(s, aid) { for (const p of s.players) { const a = p.an.find(x => x.id === aid); if (a) return a; } return null; }
-  function partners(s, a, t) {
-    const p = owner(s, a.id); if (!p) return [];
-    return p.links.filter(l => l.t === t && (l.a === a.id || l.b === a.id)).map(l => animal(s, l.a === a.id ? l.b : l.a)).filter(Boolean);
-  }
-  function log(s, m) { s.log.push(m); if (s.log.length > 50) s.log.shift(); }
-  function give(a, n) {
-    let used = 0;
-    while (n > 0) {
-      if (a.fed < need(a)) { a.fed++; } else if (a.fat < fatCap(a)) { a.fat++; } else break;
-      n--; used++;
-    }
-    return used;
-  }
-  function newAnimal(s) { return { id: 'a' + s.nextId++, traits: [], fed: 0, fat: 0, hit: false, guardUsed: false, poison: false, migrUsed: false }; }
-  function draw(s, p, n) {
-    for (let i = 0; i < n; i++) { if (!s.deck.length) { s.lastRound = true; return; } p.hand.push(s.deck.pop()); }
-  }
+  function linksOf(s, a, t) { const p = owner(s, a.id); return p ? p.links.filter(l => l.t === t && (l.a === a.id || l.b === a.id)) : []; }
+  function partners(s, a, t) { return linksOf(s, a, t).map(l => animal(s, l.a === a.id ? l.b : l.a)).filter(Boolean); }
+  const hosts = (s, a) => linksOf(s, a, 'sym').filter(l => l.b === a.id).map(l => animal(s, l.a)).filter(Boolean);
+  const hostsFull = (s, a) => hosts(s, a).every(full);
+  const canGet = (s, a) => space(a) > 0 && hostsFull(s, a);
+  function log(s, m, p) { s.log.push(m); if (s.log.length > 60) s.log.shift(); if (p) { p.acts.push(m); if (p.acts.length > 12) p.acts.shift(); } }
+  function newAnimal(s) { return { id: 'a' + s.nextId++, traits: [], food: 0, fat: 0, hib: false, lastHib: -9, carnUsed: false, pirUsed: false, trUsed: false, mimUsed: false, poison: false }; }
+  function draw(s, p, n) { for (let i = 0; i < n && s.deck.length; i++) p.hand.push(s.deck.pop()); }
+  const label = (s, a) => { const p = owner(s, a.id); return `${p.name} 的動物 ${p.an.indexOf(a) + 1}`; };
 
   // ---------- 開局 ----------
   function newGame(players, seed) {
     const s = {
-      v: 1, phase: 'dev', round: 0, turn: 0, first: 0,
-      players: players.map(p => ({ id: p.id, name: p.name, ai: !!p.ai, hand: [], an: [], links: [], passed: false, lost: 0 })),
-      deck: [], oasis: 0, dice: [], bonus: 0, lastRound: false, log: [], nextId: 1, rng: (seed | 0) || 777, over: null
+      v: 1, phase: 'dev', round: 0, turn: 0, first: 0, final: false, mainDone: false, pend: null,
+      players: players.map(p => ({ id: p.id, name: p.name, ai: !!p.ai, hand: [], an: [], links: [], passed: false, disc: 0, acts: [] })),
+      deck: [], oasis: 0, dice: [], bonus: 0, log: [], nextId: 1, rng: (seed | 0) || 777, over: null
     };
     s.deck = shuffle(s, CARDS.map((_, i) => i));
     s.players.forEach(p => draw(s, p, 6));
-    s.first = Math.floor(rnd(s) * s.players.length);
+    // 每人擲 1 顆骰子，點數最大的先開始；同點的人重擲
+    s.startRoll = [];
+    let tied = s.players.map((_, i) => i);
+    while (tied.length > 1) {
+      const rolls = tied.map(i => ({ i, d: die(s) }));
+      s.startRoll.push(rolls.map(r => ({ pid: s.players[r.i].id, d: r.d })));
+      const mx = Math.max(...rolls.map(r => r.d));
+      tied = rolls.filter(r => r.d === mx).map(r => r.i);
+    }
+    s.first = tied[0];
+    log(s, `擲骰子決定先後：${s.players[s.first].name} 點數最大，先開始`);
     startDev(s);
     return s;
   }
-
   function startDev(s) {
     s.round++;
     s.phase = 'dev';
-    s.players.forEach(p => { p.passed = !p.hand.length; });
+    if (!s.deck.length) s.final = true;
+    s.players.forEach(p => { p.passed = !p.hand.length; p.acts = []; });
     s.turn = s.first;
-    log(s, `第 ${s.round} 回合：發展階段`);
+    log(s, `第 ${s.round} 回合：演化階段${s.final ? '（最後一回合）' : ''}`);
     if (s.players[s.turn].passed) nextDev(s);
   }
 
-  // ---------- 發展階段 ----------
   function err(m) { return { ok: false, err: m }; }
   const OK = { ok: true };
+  const actor = s => s.pend ? pl(s, s.pend.dpid) : s.players[s.turn];
 
   function act(s, pid, a) {
     if (s.over) return err('遊戲已結束');
     const p = pl(s, pid);
     if (!p) return err('找不到玩家');
-    if (s.players[s.turn].id !== pid) return err('還沒輪到你');
-    const r = s.phase === 'dev' ? actDev(s, p, a) : s.phase === 'feed' ? actFeed(s, p, a) : err('現在不能行動');
+    if (actor(s).id !== pid) return err('還沒輪到你');
+    const r = s.pend ? actDefend(s, p, a) : s.phase === 'dev' ? actDev(s, p, a) : s.phase === 'feed' ? actFeed(s, p, a) : err('現在不能行動');
     if (r.ok) s.v++;
     return r;
   }
 
+  // ---------- 演化階段 ----------
   function canTrait(s, p, c, a) {
-    const t = card(c).t, D = T[t];
+    const t = sideOf(c, a.side), D = T[t];
     if (D.pair) {
       const x = p.an.find(z => z.id === a.an), y = p.an.find(z => z.id === a.an2);
       if (!x || !y || x === y) return '要選你自己的兩隻不同動物';
-      if (p.links.some(l => l.t === t && ((l.a === x.id && l.b === y.id) || (l.a === y.id && l.b === x.id)))) return '這兩隻已經有這個連結';
+      if (p.links.some(l => l.t === t && ((l.a === x.id && l.b === y.id) || (l.a === y.id && l.b === x.id)))) return '這兩隻動物之間已經有這個性狀';
       return '';
     }
     const tgt = animal(s, a.an);
     if (!tgt) return '請選擇動物';
     const own = owner(s, tgt.id);
-    if (D.foe ? own.id === p.id : own.id !== p.id) return D.foe ? '寄生只能放在對手的動物上' : '只能加到你自己的動物上';
-    if (t !== 'fat' && has(tgt, t)) return '這隻動物已經有這個特徵';
+    if (D.foe ? own.id === p.id : own.id !== p.id) return D.foe ? '寄生蟲只能放在別人的動物上' : '只能加到你自己的動物上';
+    if (t !== 'fat' && has(tgt, t)) return '這隻動物已經有這個性狀';
+    if ((t === 'carn' && has(tgt, 'scav')) || (t === 'scav' && has(tgt, 'carn'))) return '肉食動物不能有腐食';
     return '';
   }
-
   function actDev(s, p, a) {
-    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 跳過發展`); nextDev(s); return OK; }
+    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 跳過`, p); nextDev(s); return OK; }
     const c = a.card, i = p.hand.indexOf(c);
     if (i < 0) return err('手上沒有這張牌');
     if (a.type === 'animal') {
-      p.hand.splice(i, 1);
-      p.an.push(newAnimal(s));
-      log(s, `${p.name} 出了一隻新動物`);
+      p.hand.splice(i, 1); p.an.push(newAnimal(s));
+      log(s, `${p.name} 出了一隻新動物`, p);
     } else if (a.type === 'trait') {
       const e = canTrait(s, p, c, a);
       if (e) return err(e);
       p.hand.splice(i, 1);
-      const t = card(c).t;
-      if (T[t].pair) { p.links.push({ t, a: a.an, b: a.an2 }); log(s, `${p.name} 讓兩隻動物「${T[t].name}」`); }
-      else { animal(s, a.an).traits.push(t); log(s, T[t].foe ? `${p.name} 在 ${owner(s, a.an).name} 的動物身上放了「寄生」` : `${p.name} 的動物獲得「${T[t].name}」`); }
+      const t = sideOf(c, a.side);
+      if (T[t].pair) { p.links.push({ t, a: a.an, b: a.an2 }); log(s, `${p.name} 讓兩隻動物「${T[t].name}」`, p); }
+      else { animal(s, a.an).traits.push(t); log(s, T[t].foe ? `${p.name} 在 ${owner(s, a.an).name} 的動物身上放了「寄生蟲」` : `${p.name} 的動物 ${p.an.indexOf(animal(s, a.an)) + 1} 演化出「${T[t].name}」`, p); }
     } else return err('不明的動作');
     if (!p.hand.length) p.passed = true;
     nextDev(s);
     return OK;
   }
-
   function nextDev(s) {
     const n = s.players.length;
     for (let k = 1; k <= n; k++) { const j = (s.turn + k) % n; if (!s.players[j].passed) { s.turn = j; return; } }
     startFeed(s);
   }
 
-  // ---------- 食物 ----------
+  // ---------- 食物供給 ----------
   function startFeed(s) {
     const [d, b] = DICE[s.players.length] || [2, 2];
-    s.dice = Array.from({ length: d }, () => 1 + Math.floor(rnd(s) * 6));
+    s.dice = Array.from({ length: d }, () => die(s));
     s.bonus = b;
     s.oasis = s.dice.reduce((x, y) => x + y, 0) + b;
-    log(s, `擲骰子 ${s.dice.join('+')}+${b}，綠洲有 ${s.oasis} 個食物`);
+    log(s, `擲骰子 ${s.dice.join('+')}${b ? '+' + b : ''}，中央有 ${s.oasis} 個紅色食物`);
     s.phase = 'feed';
     s.players.forEach(p => {
       p.passed = false;
-      p.an.forEach(a => {
-        a.hit = false; a.guardUsed = false; a.poison = false; a.migrUsed = false; a.fed = 0;
-        const u = Math.min(a.fat, need(a)); a.fed += u; a.fat -= u;
-        if (has(a, 'root')) give(a, 1);
-      });
+      p.an.forEach(a => { a.food = 0; a.hib = false; a.carnUsed = false; a.pirUsed = false; a.trUsed = false; a.mimUsed = false; a.poison = false; });
     });
-    s.turn = s.first;
-    if (!canFeed(s, s.players[s.turn])) nextFeed(s);
+    s.turn = s.first; s.mainDone = false;
+    if (!hasAction(s, s.players[s.turn])) nextFeed(s, true);
   }
 
-  function canEat(s, a) { return s.oasis > 0 && space(a) > 0; }
-  function canMigr(s, a) { return has(a, 'migr') && !a.migrUsed && s.oasis === 0 && space(a) > 0; }
-  function targets(s, p, a) {
-    if (!has(a, 'pred') || a.hit || space(a) <= 0) return [];
-    const out = [];
-    s.players.forEach(q => {
-      if (q.id === p.id) return;
-      q.an.forEach(t => {
-        if (has(t, 'giant') && !has(a, 'giant')) return;
-        if (has(t, 'aqua') !== has(a, 'aqua')) return;
-        if (has(t, 'camo') && !has(a, 'keen')) return;
-        out.push({ pid: q.id, an: t.id });
-      });
+  // ---------- 得到食物（含溝通、合作連鎖） ----------
+  function give(s, a, kind, used) {
+    if (!canGet(s, a)) return false;
+    if (!full(a)) a.food++; else a.fat++;
+    const p = owner(s, a.id);
+    p.links.forEach((l, i) => {
+      if (used.has(i) || (l.a !== a.id && l.b !== a.id)) return;
+      const b = animal(s, l.a === a.id ? l.b : l.a);
+      if (l.t === 'coop') { used.add(i); give(s, b, 'blue', used); }
+      else if (l.t === 'comm' && kind === 'red') { used.add(i); if (s.oasis > 0 && canGet(s, b)) { s.oasis--; give(s, b, 'red', used); } }
     });
+    return true;
+  }
+
+  // ---------- 獵食規則 ----------
+  function canAttack(s, atk, tgt) {
+    if (atk === tgt) return false;
+    if (has(tgt, 'giant') && !has(atk, 'giant')) return false;
+    if (has(tgt, 'swim') !== has(atk, 'swim')) return false;
+    if (has(tgt, 'camo') && !has(atk, 'sharp')) return false;
+    if (has(tgt, 'burrow') && full(tgt)) return false;
+    if (hosts(s, tgt).length) return false;
+    return true;
+  }
+  function canHunt(s, a) { return has(a, 'carn') && !a.carnUsed && space(a) > 0 && hostsFull(s, a); }
+  function targets(s, p, a) {
+    if (s.phase !== 'feed' || s.mainDone || !canHunt(s, a)) return [];
+    const out = [];
+    s.players.forEach(q => q.an.forEach(t => { if (canAttack(s, a, t)) out.push({ pid: q.id, an: t.id }); }));
     return out;
   }
-  function canFeed(s, p) {
-    if (p.passed) return false;
-    return p.an.some(a => canEat(s, a) || canMigr(s, a) || targets(s, p, a).length);
+  const canTake = (s, a) => s.phase === 'feed' && !s.mainDone && s.oasis > 0 && canGet(s, a);
+  const canBurn = (s, a) => s.phase === 'feed' && !s.mainDone && a.fat > 0 && !full(a);
+  const canHib = (s, a) => s.phase === 'feed' && has(a, 'hib') && !full(a) && !s.final && a.lastHib !== s.round - 1;
+  function pirTargets(s, a) {
+    if (s.phase !== 'feed' || !has(a, 'pirate') || a.pirUsed || !canGet(s, a)) return [];
+    const out = [];
+    s.players.forEach(q => q.an.forEach(t => { if (t !== a && !full(t) && t.food > 0) out.push({ pid: q.id, an: t.id }); }));
+    return out;
   }
-
-  function eatChain(s, a, n, seen) {
-    const got = give(a, n);
-    seen.add(a.id);
-    if (got > 0) partners(s, a, 'buddy').forEach(b => { if (!seen.has(b.id)) eatChain(s, b, 1, seen); });
-    return got;
+  function canTrample(s, p, a) {
+    if (s.phase !== 'feed' || !has(a, 'trample') || a.trUsed || s.oasis <= 0) return false;
+    return s.mainDone || !p.an.some(x => canGet(s, x));
   }
+  function mainOpts(s, p) { return p.an.some(a => canTake(s, a) || canBurn(s, a) || targets(s, p, a).length); }
+  function freeOpts(s, p) { return p.an.some(a => canHib(s, a) || pirTargets(s, a).length || canTrample(s, p, a)); }
+  function hasAction(s, p) { return !p.passed && (mainOpts(s, p) || freeOpts(s, p)); }
 
   function actFeed(s, p, a) {
-    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 結束覓食`); nextFeed(s); return OK; }
+    if (a.type === 'pass') { p.passed = true; log(s, `${p.name} 結束進食`, p); nextFeed(s); return OK; }
+    if (a.type === 'end') { if (!s.mainDone) return err('還沒行動，要結束請按「結束進食」'); nextFeed(s); return OK; }
     const an = p.an.find(x => x.id === a.an);
     if (!an) return err('請選擇你的動物');
-    if (a.type === 'eat') {
-      if (!canEat(s, an)) return err('這隻動物現在不能進食');
-      const want = Math.min(has(an, 'graze') ? 2 : 1, s.oasis);
-      const got = give(an, want);
-      s.oasis -= got;
-      const seen = new Set([an.id]);
-      partners(s, an, 'buddy').forEach(b => { if (!seen.has(b.id)) eatChain(s, b, 1, seen); });
-      log(s, `${p.name} 的動物從綠洲吃了 ${got} 個食物`);
-    } else if (a.type === 'migr') {
-      if (!canMigr(s, an)) return err('現在不能遷徙');
-      an.migrUsed = true; give(an, 1);
-      log(s, `${p.name} 的動物遷徙覓食，得到 1 個食物`);
+    if (a.type === 'take') {
+      if (!canTake(s, an)) return err('這隻動物現在不能拿食物');
+      s.oasis--; give(s, an, 'red', new Set());
+      s.mainDone = true;
+      log(s, `${label(s, an)} 從中央拿了 1 個紅色食物`, p);
+    } else if (a.type === 'burn') {
+      if (!canBurn(s, an)) return err('現在不能燃燒脂肪');
+      let n = 0; while (an.fat > 0 && !full(an)) { an.fat--; an.food++; n++; }
+      s.mainDone = true;
+      log(s, `${label(s, an)} 燃燒 ${n} 個脂肪`, p);
+    } else if (a.type === 'hib') {
+      if (!canHib(s, an)) return err('現在不能冬眠');
+      an.hib = true; an.lastHib = s.round;
+      log(s, `${label(s, an)} 進入冬眠`, p);
+    } else if (a.type === 'pirate') {
+      if (!pirTargets(s, an).some(x => x.an === a.tan)) return err('不能掠奪這隻動物');
+      const t = animal(s, a.tan);
+      an.pirUsed = true; t.food--; give(s, an, 'blue', new Set());
+      log(s, `${label(s, an)} 從 ${label(s, t)} 身上掠奪了 1 個食物`, p);
+    } else if (a.type === 'trample') {
+      if (!canTrample(s, p, an)) return err(s.mainDone || s.oasis <= 0 ? '現在不能踐踏' : '你還有動物能進食，要先讓動物進食');
+      an.trUsed = true; s.oasis--;
+      log(s, `${label(s, an)} 踐踏，移除 1 個紅色食物`, p);
     } else if (a.type === 'attack') {
-      if (!targets(s, p, an).some(x => x.pid === a.tpid && x.an === a.tan)) return err('不能攻擊這隻動物');
-      const q = pl(s, a.tpid), t = q.an.find(x => x.id === a.tan);
-      an.hit = true;
-      if (has(t, 'sentinel') && !t.guardUsed && !has(an, 'keen')) {
-        t.guardUsed = true; log(s, `${p.name} 的掠食者被 ${q.name} 的「哨兵」擋下了`);
-      } else {
-        const g = partners(s, t, 'guard').find(x => full(x) && x.fed > 0);
-        if (g) {
-          g.fed--; log(s, `${q.name} 的「護衛」夥伴擋下了攻擊，付出 1 個食物`);
-        } else {
-          kill(s, q, t);
-          const got = give(an, 2);
-          if (has(t, 'venom')) an.poison = true;
-          log(s, `${p.name} 的掠食者獵殺了 ${q.name} 的動物，得到 ${got} 個食物${has(t, 'venom') ? '，但中毒了！' : ''}`);
-          s.players.forEach(o => o.an.forEach(x => { if (x !== an && has(x, 'scav')) give(x, 1); }));
-        }
-      }
+      if (!targets(s, p, an).some(x => x.an === a.tan)) return err('不能攻擊這隻動物');
+      const t = animal(s, a.tan);
+      an.carnUsed = true; s.mainDone = true;
+      log(s, `${label(s, an)} 獵食 ${label(s, t)}`, p);
+      if (!startDefense(s, an, t, false)) return OK;
     } else return err('不明的動作');
-    nextFeed(s);
+    afterAction(s, p);
     return OK;
   }
-
-  function kill(s, p, a) {
-    p.an = p.an.filter(x => x !== a);
-    p.links = p.links.filter(l => l.a !== a.id && l.b !== a.id);
-    p.lost++;
+  function afterAction(s, p) {
+    if (s.pend || s.phase !== 'feed') return;
+    if (s.mainDone && !freeOpts(s, p)) nextFeed(s);
+    else if (!hasAction(s, p)) { if (!s.mainDone) p.passed = true; nextFeed(s); }
   }
 
-  function nextFeed(s) {
+  // ---------- 防禦 ----------
+  function defOpts(s, atk, t) {
+    const q = owner(s, t.id);
+    const mim = has(t, 'mimic') && !t.mimUsed ? q.an.filter(x => x !== t && canAttack(s, atk, x)).map(x => x.id) : [];
+    const tail = has(t, 'tail') ? t.traits.length + linksCount(q, t) : 0;
+    return { mim, tail };
+  }
+  const linksCount = (q, t) => q.links.filter(l => l.a === t.id || l.b === t.id).length;
+  // 回傳 true 表示已處理完畢（不需等待防禦方）
+  function startDefense(s, atk, t, ran) {
+    if (!ran && has(t, 'run')) {
+      const d = die(s);
+      if (d >= 4) { log(s, `擲出 ${d}，${label(s, t)} 敏捷逃脫成功！`, owner(s, t.id)); return true; }
+      log(s, `擲出 ${d}，${label(s, t)} 敏捷逃脫失敗`, owner(s, t.id));
+    }
+    const o = defOpts(s, atk, t);
+    if (!o.mim.length && !o.tail) { resolveKill(s, atk, t); return true; }
+    s.pend = { atk: atk.id, tgt: t.id, dpid: owner(s, t.id).id, apid: owner(s, atk.id).id, mim: o.mim, tail: o.tail > 0 };
+    return false;
+  }
+  function actDefend(s, p, a) {
+    const pd = s.pend, atk = animal(s, pd.atk), t = animal(s, pd.tgt), q = owner(s, t.id);
+    if (a.type === 'mimic') {
+      if (!pd.mim.includes(a.an)) return err('不能轉移到這隻動物');
+      t.mimUsed = true; s.pend = null;
+      const n = animal(s, a.an);
+      log(s, `${label(s, t)} 擬態，把攻擊轉移到 ${label(s, n)}`, q);
+      startDefense(s, atk, n, false);
+    } else if (a.type === 'tail') {
+      if (!pd.tail) return err('這隻動物沒有斷尾');
+      if (a.link != null) {
+        const li = q.links.indexOf(q.links.filter(l => l.a === t.id || l.b === t.id)[a.link]);
+        if (li < 0) return err('請選擇要丟掉的性狀');
+        log(s, `${label(s, t)} 斷尾，丟掉「${T[q.links[li].t].name}」逃脫`, q);
+        q.links.splice(li, 1);
+      } else {
+        const k = a.trait | 0;
+        if (k < 0 || k >= t.traits.length) return err('請選擇要丟掉的性狀');
+        log(s, `${label(s, t)} 斷尾，丟掉「${T[t.traits[k]].name}」逃脫`, q);
+        t.traits.splice(k, 1);
+      }
+      q.disc++; s.pend = null;
+      give(s, atk, 'blue', new Set());
+    } else if (a.type === 'none') {
+      s.pend = null; resolveKill(s, atk, t);
+    } else return err('請選擇防禦方式');
+    afterAction(s, pl(s, s.players[s.turn].id));
+    return OK;
+  }
+  function resolveKill(s, atk, t) {
+    const q = owner(s, t.id), ap = owner(s, atk.id);
+    log(s, `${label(s, atk)} 吃掉了 ${label(s, t)}${has(t, 'poison') ? '，但中毒了！' : ''}`, ap);
+    if (has(t, 'poison')) atk.poison = true;
+    kill(s, q, t);
+    const u = new Set(); give(s, atk, 'blue', u); give(s, atk, 'blue', u);
+    const n = s.players.length, start = s.players.indexOf(ap);
+    for (let k = 0; k < n; k++) {
+      const pp = s.players[(start + k) % n];
+      const sc = pp.an.find(x => has(x, 'scav') && canGet(s, x));
+      if (sc) { give(s, sc, 'blue', new Set()); log(s, `${label(s, sc)} 腐食，得到 1 個藍色食物`, pp); break; }
+    }
+  }
+  function kill(s, p, a) {
+    const ls = p.links.filter(l => l.a === a.id || l.b === a.id).length;
+    p.disc += 1 + a.traits.length + ls;
+    p.an = p.an.filter(x => x !== a);
+    p.links = p.links.filter(l => l.a !== a.id && l.b !== a.id);
+  }
+
+  function nextFeed(s, fromStart) {
+    s.mainDone = false;
     const n = s.players.length;
-    for (let k = 1; k <= n; k++) { const j = (s.turn + k) % n; if (canFeed(s, s.players[j])) { s.turn = j; return; } }
+    for (let k = fromStart ? 0 : 1; k <= n; k++) {
+      const j = (s.turn + k) % n, q = s.players[j];
+      if (hasAction(s, q)) { s.turn = j; return; }
+      if (!q.passed && !mainOpts(s, q)) q.passed = true;
+    }
     endRound(s);
   }
 
-  // ---------- 滅絕與補牌 ----------
+  // ---------- 滅絕與抽牌 ----------
   function endRound(s) {
-    s.phase = 'end';
+    s.phase = 'end'; s.pend = null;
     s.players.forEach(p => {
-      let dead = 0, born = 0;
-      [...p.an].forEach(a => {
-        if (a.poison || !full(a)) { kill(s, p, a); dead++; }
-      });
-      p.an.forEach(a => { if (has(a, 'brood') && full(a) && p.an.length < 8) born++; });
-      for (let i = 0; i < born; i++) p.an.push(newAnimal(s));
-      if (dead) log(s, `${p.name} 有 ${dead} 隻動物餓死或中毒死亡`);
-      if (born) log(s, `${p.name} 的動物育幼，多了 ${born} 隻`);
+      let dead = 0;
+      [...p.an].forEach(a => { if (a.poison || !full(a)) { kill(s, p, a); dead++; } });
+      if (dead) log(s, `${p.name} 有 ${dead} 隻動物滅絕`, p);
+      p.an.forEach(a => { a.food = 0; a.hib = false; });
     });
-    if (s.lastRound) return finish(s);
+    if (s.final) return finish(s);
     const n = s.players.length;
     for (let k = 0; k < n; k++) {
       const p = s.players[(s.first + k) % n];
       if (!p.an.length && !p.hand.length) draw(s, p, 6); else draw(s, p, 1 + p.an.length);
     }
-    if (s.lastRound) log(s, '牌庫抽完了，下一回合是最後一回合！');
+    if (!s.deck.length) log(s, '牌庫抽完了，下一回合是最後一回合！');
     s.first = (s.first + 1) % n;
     startDev(s);
   }
@@ -280,108 +375,154 @@
     const an = p.an.length;
     const tr = p.an.reduce((x, a) => x + a.traits.length, 0) + p.links.length;
     const bonus = p.an.reduce((x, a) => x + a.traits.reduce((y, t) => y + T[t].need, 0), 0);
-    return { an, tr, bonus, total: an * 2 + tr + bonus };
+    return { an, tr, bonus, disc: p.disc, total: an * 2 + tr + bonus };
   }
   function finish(s) {
     s.phase = 'over';
-    const r = s.players.map(p => ({ id: p.id, name: p.name, ...score(p) })).sort((a, b) => b.total - a.total || a.lost - b.lost);
+    const r = s.players.map(p => ({ id: p.id, name: p.name, ...score(p) })).sort((a, b) => b.total - a.total || b.disc - a.disc);
     s.over = r;
     log(s, `遊戲結束！冠軍是 ${r[0].name}（${r[0].total} 分）`);
   }
 
   // ---------- 電腦 AI ----------
   function expFood(s) { const [d, b] = DICE[s.players.length] || [2, 2]; return d * 3.5 + b; }
-  function totalNeed(s) { return s.players.reduce((x, p) => x + p.an.reduce((y, a) => y + need(a) - (has(a, 'root') ? 1 : 0), 0), 0); }
-  function threats(s, p, a) {
-    return s.players.some(q => q.id !== p.id && q.an.some(x => has(x, 'pred') &&
-      !(has(a, 'giant') && !has(x, 'giant')) && has(a, 'aqua') === has(x, 'aqua') && !(has(a, 'camo') && !has(x, 'keen'))));
-  }
-  function oppHas(s, p, t) { return s.players.some(q => q.id !== p.id && q.an.some(a => has(a, t))); }
+  function totalNeed(s) { return s.players.reduce((x, p) => x + p.an.reduce((y, a) => y + need(a), 0), 0); }
+  const carnOf = (s, p) => s.players.filter(q => q.id !== p.id).flatMap(q => q.an.filter(x => has(x, 'carn')));
+  const threatened = (s, p, a) => carnOf(s, p).some(x => canAttack(s, x, a) || (has(a, 'burrow') && canAttack(s, x, Object.assign({}, a, { traits: a.traits.filter(t => t !== 'burrow') }))));
 
-  function tScore(s, p, a, t) {
-    const tight = totalNeed(s) + 1 > expFood(s);
-    const th = threats(s, p, a);
-    const myPred = p.an.some(x => has(x, 'pred'));
+  function tScore(s, p, a, t, tight) {
+    const th = threatened(s, p, a), oppAn = s.players.some(q => q.id !== p.id && q.an.length);
     switch (t) {
-      case 'pred': return myPred || p.an.length < 2 ? 0 : (oppHas(s, p, 'pred') || s.players.some(q => q.id !== p.id && q.an.length >= 2) ? 5 : 2) + (tight ? 1 : 0);
-      case 'giant': return th ? 4 : (has(a, 'pred') ? 3 : 1);
-      case 'aqua': return th ? 4 : 1;
-      case 'camo': return th ? 5 : 1;
-      case 'keen': return has(a, 'pred') && (oppHas(s, p, 'camo') || oppHas(s, p, 'sentinel')) ? 5 : 0;
-      case 'venom': return th ? 3 : 1;
-      case 'fat': return count(a, 'fat') < 2 ? 3 : 1;
-      case 'graze': return has(a, 'graze') ? 0 : 3;
-      case 'root': return 5;
-      case 'sentinel': return th ? 4 : 1;
-      case 'scav': return s.players.some(q => q.an.some(x => has(x, 'pred'))) ? 4 : 2;
-      case 'migr': return tight ? 3 : 1;
-      case 'brood': return tight ? 0 : 3;
+      case 'carn': return has(a, 'scav') || p.an.some(x => has(x, 'carn')) || !oppAn ? 0 : 4 + (tight ? 1 : 0);
+      case 'giant': return th ? 3.5 : has(a, 'carn') ? 2.5 : 0.5;
+      case 'swim': return th ? 4 : 1.5;
+      case 'run': return th ? 3 : 1;
+      case 'mimic': return th && p.an.length > 2 ? 2.5 : 0.5;
+      case 'scav': return has(a, 'carn') ? 0 : s.players.some(q => q.an.some(x => has(x, 'carn'))) ? 3 : 1.5;
+      case 'tail': return th ? 3 : 1;
+      case 'trample': return 1.5;
+      case 'burrow': return th ? 3 : 1;
+      case 'camo': return th ? 4.5 : 1.5;
+      case 'sharp': return has(a, 'carn') && carnTargetsHidden(s, p) ? 4 : 0.5;
+      case 'poison': return th ? 3 : 1;
+      case 'pirate': return 2;
+      case 'hib': return tight ? 3.5 : 1.5;
+      case 'fat': return count(a, 'fat') < 2 ? (tight ? 3 : 2.5) : 0.5;
     }
     return 0;
+  }
+  const carnTargetsHidden = (s, p) => s.players.some(q => q.id !== p.id && q.an.some(x => has(x, 'camo')));
+
+  function aiDev(s, p) {
+    const h = p.hand;
+    if (!h.length) return { type: 'pass' };
+    const tight = totalNeed(s) + 1 > expFood(s);
+    if (p.an.length < 2 || (p.an.length < 4 && !tight && h.length >= 3 && rnd(s) < 0.45)) {
+      let worst = h[0], wv = 1e9;
+      h.forEach(c => { const v = cardVal(s, p, c, tight); if (v < wv) { wv = v; worst = c; } });
+      return { type: 'animal', card: worst };
+    }
+    let best = null;
+    const consider = (sc, a) => { if (!best || sc > best.sc) best = { sc, a }; };
+    h.forEach(c => [0, 1].forEach(side => {
+      if (side && !card(c).b) return;
+      const t = sideOf(c, side), D = T[t];
+      if (D.foe) {
+        s.players.forEach(q => { if (q.id === p.id) return; q.an.forEach(a => { if (!canTrait(s, p, c, { side, an: a.id })) consider(3.5 + a.traits.length * 0.3, { type: 'trait', card: c, side, an: a.id }); }); });
+        return;
+      }
+      if (D.pair) {
+        if (p.an.length < 2) return;
+        for (const x of p.an) for (const y of p.an) {
+          if (x === y || canTrait(s, p, c, { side, an: x.id, an2: y.id })) continue;
+          let sc = t === 'comm' ? 2.5 : t === 'coop' ? 2.5 : (threatened(s, p, y) && !threatened(s, p, x) ? 3 : 0.5);
+          sc -= 0.2 * (x.traits.length + y.traits.length) / 2;
+          consider(sc, { type: 'trait', card: c, side, an: x.id, an2: y.id });
+        }
+        return;
+      }
+      p.an.forEach(a => {
+        if (canTrait(s, p, c, { side, an: a.id })) return;
+        if (D.need && tight && t !== 'carn') return;
+        consider(tScore(s, p, a, t, tight) - a.traits.length * 0.3, { type: 'trait', card: c, side, an: a.id });
+      });
+    }));
+    if (best && best.sc >= 2.5) return best.a;
+    if (p.an.length < 5 && !tight && h.length >= 2) return { type: 'animal', card: h[0] };
+    return { type: 'pass' };
+  }
+  function cardVal(s, p, c, tight) {
+    const C = card(c);
+    const v = t => T[t].foe || T[t].pair ? 2.5 : Math.max(0, ...p.an.map(a => canTrait(s, p, c, { side: C.t === t ? 0 : 1, an: a.id }) ? 0 : tScore(s, p, a, t, tight)));
+    return Math.max(v(C.t), C.b ? v(C.b) : 0);
+  }
+
+  function aiDefend(s, p) {
+    const pd = s.pend, t = animal(s, pd.tgt);
+    if (pd.tail) {
+      const i = t.traits.indexOf('para');
+      if (i >= 0) return { type: 'tail', trait: i };
+      if (pd.mim.length) return { type: 'mimic', an: cheapest(s, pd.mim) };
+      let k = 0, v = 1e9;
+      t.traits.forEach((x, i2) => { const val = x === 'tail' ? 0.5 : x === 'fat' ? 1 : 2; if (val < v) { v = val; k = i2; } });
+      if (t.traits.length) return { type: 'tail', trait: k };
+      return { type: 'tail', link: 0 };
+    }
+    if (pd.mim.length) {
+      const m = cheapest(s, pd.mim);
+      const mv = animal(s, m), tv = t;
+      if (mv.traits.length < tv.traits.length) return { type: 'mimic', an: m };
+    }
+    return { type: 'none' };
+  }
+  function cheapest(s, ids) { return ids.map(id => animal(s, id)).sort((a, b) => a.traits.length - b.traits.length)[0].id; }
+
+  function aiFeed(s, p) {
+    // 先用不佔動作的能力
+    for (const a of p.an) if (canHib(s, a) && !full(a) && s.oasis < Math.max(1, need(a) - a.food)) return { type: 'hib', an: a.id };
+    for (const a of p.an) {
+      const ts = pirTargets(s, a).filter(x => x.pid !== p.id);
+      if (ts.length) return { type: 'pirate', an: a.id, tpid: ts[0].pid, tan: ts[0].an };
+    }
+    if (!s.mainDone) {
+      let atk = null;
+      p.an.forEach(a => targets(s, p, a).forEach(x => {
+        if (x.pid === p.id) return;
+        const t = animal(s, x.an);
+        let sc = 3 + t.traits.length - (has(t, 'poison') ? 10 : 0) - (has(t, 'run') ? 1.5 : 0) - (has(t, 'tail') ? 1.5 : 0) - (has(t, 'mimic') ? 1 : 0);
+        if (full(a)) sc -= 2;
+        if (!atk || sc > atk.sc) atk = { sc, a: { type: 'attack', an: a.id, tpid: x.pid, tan: x.an } };
+      }));
+      const hungryNeed = a => need(a) - a.food;
+      if (atk && atk.sc > 1 && (s.oasis < 3 || !full(animal(s, atk.a.an)))) return atk.a;
+      const hu = p.an.filter(a => canTake(s, a) && !full(a)).sort((x, y) => hungryNeed(y) - hungryNeed(x) || partners(s, y, 'comm').length - partners(s, x, 'comm').length);
+      if (hu.length) return { type: 'take', an: hu[0].id };
+      const bu = p.an.find(a => canBurn(s, a) && (s.oasis === 0 || !canGet(s, a)));
+      if (bu) return { type: 'burn', an: bu.id };
+      if (atk && atk.sc > 1) return atk.a;
+      const fa = p.an.find(a => canTake(s, a));
+      if (fa && s.oasis > 1) return { type: 'take', an: fa.id };
+      const bu2 = p.an.find(a => canBurn(s, a));
+      if (bu2) return { type: 'burn', an: bu2.id };
+    }
+    const oppHungry = s.players.some(q => q.id !== p.id && q.an.some(a => !full(a)));
+    const tr = p.an.find(a => canTrample(s, p, a));
+    if (tr && oppHungry && p.an.every(a => full(a) || !canGet(s, a))) return { type: 'trample', an: tr.id };
+    return { type: s.mainDone ? 'end' : 'pass' };
   }
 
   function aiMove(s, pid) {
     const p = pl(s, pid);
-    if (s.phase === 'dev') {
-      const h = p.hand;
-      if (!h.length) return { type: 'pass' };
-      const tight = totalNeed(s) + 1 > expFood(s);
-      if (p.an.length < 2 || (p.an.length < 4 && !tight && h.length >= 3 && rnd(s) < 0.5)) {
-        const c = [...h].sort((x, y) => aiCardVal(s, p, y) - aiCardVal(s, p, x)).pop();
-        return { type: 'animal', card: c };
-      }
-      let best = null;
-      h.forEach(c => {
-        const t = card(c).t, D = T[t];
-        if (D.foe) {
-          s.players.forEach(q => { if (q.id === p.id) return; q.an.forEach(a => { if (canTrait(s, p, c, { an: a.id })) return; const sc = 4 + a.traits.length * 0.3; if (!best || sc > best.sc) best = { sc, a: { type: 'trait', card: c, an: a.id } }; }); });
-          return;
-        }
-        if (D.pair) {
-          if (p.an.length < 2) return;
-          const [x, y] = [...p.an].sort((m, n) => need(n) - need(m));
-          if (canTrait(s, p, c, { an: x.id, an2: y.id })) return;
-          const sc = t === 'buddy' ? 3.5 : (threats(s, p, x) || threats(s, p, y) ? 3.5 : 1);
-          if (!best || sc > best.sc) best = { sc, a: { type: 'trait', card: c, an: x.id, an2: y.id } };
-          return;
-        }
-        p.an.forEach(a => {
-          if (t !== 'fat' && has(a, t)) return;
-          if (T[t].need && tight && t !== 'pred') return;
-          const sc = tScore(s, p, a, t) - a.traits.length * 0.3;
-          if (!best || sc > best.sc) best = { sc, a: { type: 'trait', card: c, an: a.id } };
-        });
-      });
-      if (best && best.sc >= 3) return best.a;
-      if (p.an.length < 5 && !tight && h.length >= 2) return { type: 'animal', card: h[0] };
-      return { type: 'pass' };
-    }
-    if (s.phase === 'feed') {
-      let atk = null;
-      p.an.forEach(a => targets(s, p, a).forEach(x => {
-        const t = pl(s, x.pid).an.find(z => z.id === x.an);
-        let sc = 3 + t.traits.length - (has(t, 'venom') ? 10 : 0) - (has(t, 'sentinel') && !t.guardUsed && !has(a, 'keen') ? 4 : 0) - (partners(s, t, 'guard').some(g => full(g)) ? 4 : 0);
-        if (!hungry(a)) sc -= 2;
-        if (!atk || sc > atk.sc) atk = { sc, a: { type: 'attack', an: a.id, tpid: x.pid, tan: x.an } };
-      }));
-      if (atk && atk.sc > 1 && (s.oasis < 3 || hungry(p.an.find(z => z.id === atk.a.an)))) return atk.a;
-      const hu = p.an.filter(a => canEat(s, a) && hungry(a)).sort((x, y) => (need(y) - y.fed) - (need(x) - x.fed));
-      if (hu.length) return { type: 'eat', an: hu[0].id };
-      const mg = p.an.find(a => canMigr(s, a) && hungry(a));
-      if (mg) return { type: 'migr', an: mg.id };
-      if (atk && atk.sc > 1) return atk.a;
-      const fa = p.an.find(a => canEat(s, a));
-      if (fa && s.oasis > 2) return { type: 'eat', an: fa.id };
-      return { type: 'pass' };
-    }
+    if (s.pend) return aiDefend(s, p);
+    if (s.phase === 'dev') return aiDev(s, p);
+    if (s.phase === 'feed') return aiFeed(s, p);
     return null;
   }
-  function aiCardVal(s, p, c) {
-    const t = card(c).t;
-    return Math.max(0, ...p.an.map(a => tScore(s, p, a, t)), T[t].foe || T[t].pair ? 3 : 0);
-  }
 
-  const api = { TRAITS, T, CARDS, DICE, newGame, act, aiMove, targets, canEat, canMigr, canFeed, canTrait, need, full, space, has, count, partners, score, card, animal, owner };
+  const api = {
+    TRAITS, T, CARDS, DICE, newGame, act, aiMove, actor, targets, pirTargets, canTake, canBurn, canHib, canTrample, canGet, canTrait,
+    need, full, space, has, count, partners, hosts, score, card, sideOf, animal, owner, fatCap, mainOpts, freeOpts
+  };
   if (typeof module !== 'undefined') module.exports = api;
   root.OasisEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
