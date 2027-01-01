@@ -7,25 +7,25 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const P = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const F = 'fill="currentColor"';
 const ICON = {
-  carn: `<path d="M3 7c3-3 15-3 18 0l-2 4H5z" ${F}/><path d="M6 11l1.5 4 1.5-4 1.5 5 1.5-5 1.5 5 1.5-5 1.5 4 1.5-4" ${P}/><path d="M4 17c4 3 12 3 16 0" ${P}/>`,
-  giant: `<path d="M3 17v-5a6 6 0 016-6h5a6 6 0 016 6v5h-3v-3h-3v3h-4v-3H6v3z" ${F}/><path d="M20 10c1.5 0 2 2 1 4" ${P}/><circle cx="8" cy="10" r="1" fill="#0006"/>`,
-  para: `<ellipse cx="12" cy="13" rx="4.5" ry="6" ${F}/><circle cx="12" cy="6" r="2.5" ${F}/><path d="M7.5 10L3 8M7.5 13H3M7.5 16l-4 2M16.5 10L21 8M16.5 13H21M16.5 16l4 2" ${P}/>`,
-  swim: `<path d="M3 12c4-6 10-6 14-2l4-3v10l-4-3c-4 4-10 4-14-2z" ${F}/><circle cx="7" cy="11" r="1" fill="#0006"/><path d="M2 21c2-1.5 4 1.5 6 0s4 1.5 6 0 4 1.5 6 0" ${P}/>`,
-  run: `<path d="M14 4a2 2 0 110 .1M12 7l-4 4 3 2-2 6M12 7l3 4 4 1M11 13l4 2v5" ${P}/><path d="M2 9h4M1 13h4M3 17h3" ${P}/>`,
-  mimic: `<path d="M3 6c3-2 15-2 18 0 0 7-4 12-9 12S3 13 3 6z" ${F}/><path d="M7 10c1-1 2.5-1 3.5 0M13.5 10c1-1 2.5-1 3.5 0M9 14c2 1.5 4 1.5 6 0" stroke="#0007" stroke-width="2" fill="none" stroke-linecap="round"/>`,
-  scav: `<path d="M6 6a2.2 2.2 0 113.5-1.5L15.5 10.5A2.2 2.2 0 1118 14a2.2 2.2 0 11-3.5 1.5L8.5 9.5A2.2 2.2 0 116 6z" ${F}/>`,
-  tail: `<path d="M4 8c3-3 8-2 9 1s-1 5 1 7" ${P}/><path d="M17 17c1.5 1 3 1 4 0" ${P}/><path d="M15 13l1.5 1.5M17 11l1.5 1.5" stroke="currentColor" stroke-width="2" stroke-dasharray="1 2"/><circle cx="5.5" cy="7.5" r="2.5" ${F}/>`,
-  trample: `<path d="M5 20c0-6 1-11 4-14h6c3 3 4 8 4 14h-5v-5h-4v5z" ${F}/><path d="M2 21h20" ${P}/>`,
-  burrow: `<path d="M2 20c2-8 6-12 10-12s8 4 10 12z" ${F}/><ellipse cx="12" cy="17" rx="4" ry="3" fill="#0008"/><path d="M4 8l2 2M20 8l-2 2M12 3v3" ${P}/>`,
-  camo: `<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" ${F}/><path d="M5 19l9-9M9 15l-1-3M12 12l3 1" stroke="#0005" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
-  sharp: `<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" ${P}/><circle cx="12" cy="12" r="3.5" ${F}/><path d="M12 2v2M4 4l1.5 1.5M20 4l-1.5 1.5" ${P}/>`,
-  poison: `<path d="M12 2C8 8 6 11 6 14a6 6 0 0012 0c0-3-2-6-6-12z" ${F}/><circle cx="10" cy="14" r="1.2" fill="#0007"/><circle cx="14" cy="14" r="1.2" fill="#0007"/><path d="M10 17.5h4" stroke="#0007" stroke-width="1.5"/>`,
-  pirate: `<path d="M6 4v9a5 5 0 0010 0" ${P}/><path d="M16 13l3-3M16 13l3 3" ${P}/><circle cx="6" cy="4" r="2" ${F}/><path d="M3 20h18" ${P}/>`,
-  hib: `<path d="M15 3a8 8 0 100 16 7 7 0 01-1-14z" ${F}/><path d="M16 6h4l-4 4h4M19 12h2.5l-2.5 2.5H21.5" ${P}/>`,
-  fat: `<path d="M12 3c-3 5-6 8-6 12a6 6 0 0012 0c0-4-3-7-6-12z" ${F}/><ellipse cx="10" cy="14" rx="1.5" ry="2.5" fill="#fff8"/>`,
-  comm: `<circle cx="6" cy="14" r="3.5" ${F}/><circle cx="18" cy="14" r="3.5" ${F}/><path d="M9 8c2-2 4-2 6 0M7 5c3-3 7-3 10 0" ${P}/>`,
-  coop: `<circle cx="7" cy="12" r="4.5" ${P}/><circle cx="17" cy="12" r="4.5" ${P}/><path d="M10 12h4" stroke="currentColor" stroke-width="3"/>`,
-  sym: `<circle cx="9" cy="12" r="6" ${F}/><circle cx="16" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/>`
+  carn: `<path d="M14.5 3.5c3.6 0 6 2.6 6 5.8 0 3.9-3.6 6.7-7.6 6.7-1.2 0-2.2-.2-3-.6l-2.6 2.6a2 2 0 11-2.6 1.6 2 2 0 111.6-2.6l2.6-2.6c-.4-.8-.6-1.8-.6-3 0-4.2 2.6-7.9 6.2-7.9z" ${F}/><ellipse cx="15" cy="9" rx="2.2" ry="1.4" fill="#fff6" transform="rotate(-35 15 9)"/>`,
+  giant: `<path d="M8 8.5a4 4 0 118 0" ${P}/><path d="M5.5 9h13l1.5 11H4z" ${F}/><text x="12" y="17.5" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff">+1</text>`,
+  para: `<circle cx="12" cy="12" r="5.5" ${F}/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" ${P}/><circle cx="12" cy="3" r="1.4" ${F}/><circle cx="12" cy="21" r="1.4" ${F}/><circle cx="3" cy="12" r="1.4" ${F}/><circle cx="21" cy="12" r="1.4" ${F}/>`,
+  swim: `<path d="M2 8c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 6 0M2 13c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 6 0M2 18c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 6 0" ${P}/>`,
+  run: `<path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z" ${F}/>`,
+  mimic: `<path d="M3 6.5c3-1.8 15-1.8 18 0 0 6.5-3.8 11.5-9 11.5S3 13 3 6.5z" ${F}/><ellipse cx="8.5" cy="10.5" rx="2" ry="1.3" fill="#fff"/><ellipse cx="15.5" cy="10.5" rx="2" ry="1.3" fill="#fff"/><path d="M9 14.5c2 1.3 4 1.3 6 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+  scav: `<path d="M6.3 5.4a2.3 2.3 0 013.6-1.1l7.5 7.5a2.3 2.3 0 111 3.6 2.3 2.3 0 11-3.6 1l-7.5-7.5a2.3 2.3 0 11-1-3.5z" ${F}/>`,
+  tail: `<circle cx="6" cy="6.5" r="3" ${P}/><circle cx="6" cy="17.5" r="3" ${P}/><path d="M8.5 8.3L20 18M8.5 15.7L20 6" ${P}/>`,
+  trample: `<path d="M5 20c-1.2-3.5-.5-8 1.5-10.5 1.2-1.5 3.4-1.2 3.9.7.6 2.3-.2 6.6-1.7 9.6-.9 1.6-3 1.6-3.7.2zM19 20c1.2-3.5.5-8-1.5-10.5-1.2-1.5-3.4-1.2-3.9.7-.6 2.3.2 6.6 1.7 9.6.9 1.6 3 1.6 3.7.2z" ${F}/><circle cx="7" cy="5" r="1.8" ${F}/><circle cx="17" cy="5" r="1.8" ${F}/>`,
+  burrow: `<path d="M2 20c1.5-6.5 5.5-10 10-10s8.5 3.5 10 10z" ${F}/><ellipse cx="12" cy="18" rx="4.2" ry="2.8" fill="#0006"/><path d="M12 2.5v5M9.5 5.5L12 8l2.5-2.5" ${P}/>`,
+  camo: `<path d="M5 19C5 9.5 10.5 4 20 4c0 9.5-5.5 15-15 15z" ${F}/><path d="M5 19l9.5-9.5" stroke="#fff8" stroke-width="1.8" stroke-linecap="round"/>`,
+  sharp: `<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" ${F}/><circle cx="12" cy="12" r="4" fill="#fff"/><circle cx="12" cy="12" r="2.2" ${F}/>`,
+  poison: `<path d="M9.5 2.5h5v4.5c3 1.2 5 4 5 7.5a7.5 7.5 0 01-15 0c0-3.5 2-6.3 5-7.5z" ${F}/><path d="M9.5 12.5l5 5M14.5 12.5l-5 5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`,
+  pirate: `<path d="M7 21v-8.5L4.5 9.8a1.5 1.5 0 012.2-2l2.3 2.3V4a1.5 1.5 0 013 0v5-6.5a1.5 1.5 0 013 0V9 4a1.5 1.5 0 013 0v5.5-3a1.5 1.5 0 013 0V14c0 4-3 7-7 7z" ${F}/>`,
+  hib: `<path d="M14 3a8.5 8.5 0 100 17.5 7.5 7.5 0 01-.8-15z" ${F}/><path d="M15.5 5.5h4.5l-4.5 4.5h4.5" ${P}/>`,
+  fat: `<path d="M12 2.5c-3.2 5-6.5 8.2-6.5 12.3a6.5 6.5 0 0013 0c0-4.1-3.3-7.3-6.5-12.3z" ${F}/><ellipse cx="9.6" cy="14.5" rx="1.5" ry="2.6" fill="#fff8"/>`,
+  comm: `<path d="M3 4h11a2 2 0 012 2v5a2 2 0 01-2 2H8l-3.5 3v-3H3a2 2 0 01-2-2V6a2 2 0 012-2z" ${F}/><path d="M18 9h3a2 2 0 012 2v5a2 2 0 01-2 2h-1v3l-3.5-3H12a2 2 0 01-2-2v-1" ${P}/>`,
+  coop: `<circle cx="8.5" cy="12" r="5.5" ${P} stroke-width="2.6"/><circle cx="15.5" cy="12" r="5.5" ${P} stroke-width="2.6"/>`,
+  sym: `<path d="M8 20.5S1.5 16 1.5 10.5A4.2 4.2 0 018 7.2a4.2 4.2 0 016.5 3.3C14.5 16 8 20.5 8 20.5z" ${F}/><path d="M16 17.5s6.5-4.5 6.5-10A4.2 4.2 0 0016 4.2a4.2 4.2 0 00-3.4 1.7" ${P}/>`
 };
 const icon = t => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>`;
 const TN = t => E.T[t].name;
@@ -87,7 +87,7 @@ function showRules() {
   <h3>4. 滅絕及抽牌</h3><p>沒吃飽或中毒的動物，連同所有性狀進入主人的棄牌堆。清除所有食物，只保留脂肪。從起始玩家開始一人一張輪流發牌，每人拿到「存活動物數 + 1」張；沒有動物也沒有手牌的人拿 6 張。牌庫不夠時後面的人會拿不滿。起始玩家換成左手邊的人。</p>
   <h3>遊戲結束與計分</h3><p>抽牌堆發完後進入最後一回合，最後一回合滅絕階段後結束。存活動物每隻 2 分，每張性狀 1 分，有「+1」「+2」的卡再加 1 或 2 分。平手時棄牌堆張數多的人獲勝。</p>
   <h3>卡牌組成（共 ${E.CARDS.length} 張）</h3><ul class="deck">${deck}</ul>`;
-  const traits = `<p class="ad">點一下看詳細說明</p>` + E.TRAITS.map(t => `<details class="trd"><summary><span class="ti" style="background:${t.col}">${icon(t.id)}</span><b>${esc(t.name)}</b><span class="tu">${esc(t.use)}${t.need ? `・食量+${t.need}` : ''}</span><span class="ts">${esc(t.short)}</span></summary><div class="tdet"><div class="tpic" style="background-image:url(${art(t.id)})"></div><p>${esc(t.txt)}</p></div></details>`).join('');
+  const traits = `<p class="ad">點一下看詳細說明</p>` + E.TRAITS.map(t => `<details class="trd"><summary><span class="ti" style="background:${t.col}">${icon(t.id)}</span><b>${esc(t.name)}</b><span class="tu">${esc(t.use)}${t.need ? `・食量+${t.need}` : ''}</span><span class="ts">${esc(t.short)}</span></summary><div class="tdet"><p>${esc(t.txt)}</p></div></details>`).join('');
   $('rulesIn').innerHTML = `<div class="rhead"><h2>遊戲說明</h2><button class="ghost" id="rulesClose">關閉</button></div>
     <div class="tabs"><button data-tab="quick">快速上手</button><button data-tab="full">完整規則</button><button data-tab="traits">性狀一覽</button></div>
     <div id="rulesBody"></div>`;
@@ -112,7 +112,7 @@ function tags(D) {
 }
 function traitInfo(t) {
   const D = E.T[t];
-  $('sheetIn').innerHTML = `<div class="infoPic" style="background-image:url(${art(t)})"><span class="infoName" style="background:${D.col}">${icon(t)}${esc(D.name)}</span></div>
+  $('sheetIn').innerHTML = `<div class="infoPic sym" style="--c:${D.col}">${icon(t)}<span class="infoName" style="background:${D.col}">${esc(D.name)}</span></div>
     ${tags(D)}
     <div class="brief"><small>簡要</small>${esc(D.short)}</div>
     <div class="detail"><small>詳細說明</small>${esc(D.txt)}</div>
@@ -139,7 +139,7 @@ function checkRotate() {
 }
 addEventListener('resize', () => { checkRotate(); if (G) render(); });
 $('rotOk').onclick = () => { rotOk = true; checkRotate(); };
-function startView() { phKey = null; phQ = []; phShowing = false; sumShown = null; evSeen = null; flashes = {}; bannerQ = []; sel = null; attackFrom = null; pirateFrom = null; pairPick = null; foePick = null; show('game'); enterScene(); render(); setTimeout(startFx, 1100); tickAI(); }
+function startView() { flashKey = null; phKey = null; phQ = []; phShowing = false; sumShown = null; evSeen = null; flashes = {}; bannerQ = []; sel = null; attackFrom = null; pirateFrom = null; pairPick = null; foePick = null; show('game'); enterScene(); render(); setTimeout(startFx, 1100); tickAI(); }
 
 const myP = () => G && G.players.find(p => p.id === me);
 const cur = () => E.actor(G);
@@ -238,6 +238,8 @@ function render() {
   }
   phaseFlow();
   events();
+  turnFlash();
+  requestAnimationFrame(drawLinks);
   if (G.pend && cur().id === me && !busy && !phaseOpen()) defendSheet();
   if (G.phase === 'over' && overShown !== G && !phaseOpen()) { overShown = G; showOver(); }
 }
@@ -302,14 +304,14 @@ const art = t => `art/${t}.jpg?v=2`;
 function half(t, bottom) {
   const D = E.T[t];
   return `<div class="half ${bottom ? 'b' : ''}" style="--c:${D.col}">
-    <div class="art pic" style="background-image:url(${art(t)})">${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
+    <div class="art sym">${icon(t)}${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
     <h4>${esc(D.name)}</h4></div>`;
 }
 function cardHtml(cd) {
   const C = E.card(cd), D = E.T[C.t];
   if (C.b) return `<div class="card dual ${sel === cd ? 'sel' : ''}" data-c="${cd}">${half(C.t)}<div class="or">或</div>${half(C.b, true)}</div>`;
   return `<div class="card ${sel === cd ? 'sel' : ''}" data-c="${cd}" style="--c:${D.col}">
-    <div class="art pic big" style="background-image:url(${art(C.t)})">${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
+    <div class="art sym big">${icon(C.t)}${D.need ? `<span class="fv">+${D.need}</span>` : ''}${D.pair ? '<span class="pr">互動</span>' : ''}</div>
     <h4>${esc(D.name)}</h4><p>${esc(D.short)}</p></div>`;
 }
 
@@ -333,10 +335,10 @@ function phaseFlow() {
     sumShown = G.summary.round;
     q.push({ k: 'end', t: `第 ${G.summary.round} 回合結束：滅絕與抽牌`, sub: '沒吃飽或中毒的動物會滅絕，接著依存活動物數抽牌。', body: summaryHtml(G.summary) + (G.phase === 'dev' ? `<p class="nextf">下一回合的起始玩家：<b style="color:${seat(G.summary.nextFirst)}">${esc(nm(G.summary.nextFirst))}</b>${G.summary.deckLeft === 0 ? '<br>⚠️ 牌庫已經抽完，下一回合是最後一回合！' : ''}</p>` : '') });
   }
-  if (G.phase === 'dev') q.push({ k: 'dev', t: `第 ${G.round} 回合・演化階段${G.final ? '（最後一回合）' : ''}`, sub: `從 ${nm(G.players[G.first].id)} 開始輪流`, body: `<ul class="phl"><li>每次出 <b>1 張</b>牌：卡背朝上＝新動物，或當性狀加到動物身上。</li><li>不想出或沒有牌了，就按「跳過」。跳過後這個階段不能再出牌。</li><li>所有人都跳過後，進入食物供給。</li></ul>` });
+  if (G.phase === 'dev') q.push({ k: 'dev', t: `第 ${G.round} 回合・演化階段${G.final ? '（最後一回合）' : ''}`, sub: `從 ${nm(G.players[G.first].id)} 開始輪流`, body: `<ul class="phl"><li>每次出 <b>1 張</b>牌：卡背朝上＝新動物，或當性狀加到動物身上。</li><li>不想出就按「跳過」，跳過後這個階段不會再輪到你。沒有手牌的玩家會自動跳過。</li><li>所有人都跳過後，進入食物供給。</li></ul>` });
   if (G.phase === 'feed') {
     q.push({ k: 'food', t: `第 ${G.round} 回合・食物供給`, sub: `${nm(G.players[G.first].id)} 擲骰子決定中央的紅色食物`, dice: true });
-    q.push({ k: 'feed', t: `第 ${G.round} 回合・進食階段`, sub: `中央有 ${G.dice.reduce((x, y) => x + y, 0) + G.bonus} 個紅色食物`, body: `<ul class="phl"><li>輪流做 <b>1 個</b>動作：拿 1 個紅色食物、用肉食獵食、或燃燒脂肪。</li><li>掠奪、踐踏、冬眠不佔動作。</li><li>不想再行動就按「結束進食」，之後這回合不能再進食。所有人都結束後，進入滅絕與抽牌。</li></ul>` });
+    q.push({ k: 'feed', t: `第 ${G.round} 回合・進食階段`, sub: `中央有 ${G.dice.reduce((x, y) => x + y, 0) + G.bonus} 個紅色食物`, body: `<ul class="phl"><li>輪流做 <b>1 個</b>動作：拿 1 個紅色食物、用肉食獵食、或燃燒脂肪。</li><li>掠奪、踐踏、冬眠不佔動作，要在拿食物或獵食<b>之前</b>使用。</li><li>做完動作會自動換下一位。動物都吃飽、沒事可做的玩家會自動跳過。</li><li>不想再行動就按「結束進食」，之後這回合不能再進食。</li></ul>` });
   }
   phQ.push(...q);
   pumpPhase();
@@ -351,11 +353,62 @@ function pumpPhase() {
     <h2>${esc(P.t)}</h2><p class="phsub">${esc(P.sub)}</p>${P.body || ''}<button class="hot" id="phGo">${P.k === 'end' && G.phase === 'over' ? '看最終結果' : '繼續'}</button>`;
   $('phaseFx').classList.remove('hide');
   $('phaseFx').dataset.k = P.k;
-  $('phGo').onclick = () => { $('phaseFx').classList.add('hide'); phQ.shift(); phShowing = false; render(); pumpPhase(); if (!phaseOpen()) tickAI(); };
+  $('phGo').onclick = () => { $('phaseFx').classList.add('hide'); phQ.shift(); phShowing = false; render(); pumpPhase(); if (!phaseOpen()) { tickAI(); turnFlash(); } };
+}
+
+// ---------- 互動性狀連線 ----------
+const LINKC = { comm: '#2f8f6f', coop: '#2f7fbf', sym: '#8a5cc4' };
+function drawLinks() {
+  const svg = $('linkSvg');
+  if (!G || $('game').classList.contains('hide')) { svg.innerHTML = ''; return; }
+  if (phaseOpen() || !$('startFx').classList.contains('hide') || !$('diceFx').classList.contains('hide')) { svg.innerHTML = ''; return; }
+  const clipOf = el => { let L = 0, T = 0, R = innerWidth, B = innerHeight; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowY !== 'visible' || cs.overflowX !== 'visible') { const r = p.getBoundingClientRect(); L = Math.max(L, r.left); T = Math.max(T, r.top); R = Math.min(R, r.right); B = Math.min(B, r.bottom); } } const hb = $('handDock').getBoundingClientRect(); B = Math.min(B, hb.top + 10); return { L, T, R, B }; };
+  const box = id => { const el = document.querySelector(`#game .an[data-s="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(); if (!r.width) return null; const c = clipOf(el); const cx = r.left + r.width / 2, cy = r.top + Math.min(20, r.height / 2); if (cx < c.L || cx > c.R || cy < c.T || cy > c.B) return null; const top = Math.max(r.top, c.T), bot = Math.min(r.bottom, c.B); return { left: r.left, right: Math.min(r.right, c.R), width: r.width, top: r.top, height: bot - top, mid: (top + bot) / 2 }; };
+  const badge = (r, txt, col) => `<g transform="translate(${r.left + 6} ${r.top - 2})"><rect x="0" y="-10" width="${txt.length * 13 + 14}" height="20" rx="10" fill="#fffaf0" stroke="${col}" stroke-width="2.5"/><text x="${(txt.length * 13 + 14) / 2}" y="5" text-anchor="middle" fill="${col}">${txt}</text></g>`;
+  let badges = '';
+  let out = '';
+  const pairN = {};
+  G.players.forEach(q => q.links.forEach(l => {
+    const A = box(l.a), B = box(l.b);
+    if (!A || !B) return;
+    const k = [l.a, l.b].sort().join('|'); const n = pairN[k] = (pairN[k] || 0) + 1;
+    const col = LINKC[l.t], off = 16 + n * 14;
+    const horiz = Math.abs(A.left - B.left) >= Math.abs(A.top - B.top);
+    let x1, y1, x2, y2, cx, cy;
+    if (horiz) { x1 = A.left + A.width / 2; y1 = A.top + 3; x2 = B.left + B.width / 2; y2 = B.top + 3; cx = (x1 + x2) / 2; cy = Math.min(y1, y2) - off; }
+    else { x1 = A.right - 3; y1 = A.mid; x2 = B.right - 3; y2 = B.mid; cx = Math.max(x1, x2) + off; cy = (y1 + y2) / 2; }
+    const lx = (x1 + 2 * cx + x2) / 4, ly = (y1 + 2 * cy + y2) / 4;
+    const name = TN(l.t);
+    if (l.t === 'sym') badges += badge(A, '★主體', col) + badge(B, '共生者', col);
+    out += `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" stroke="${col}" ${l.t === 'sym' ? 'marker-end="url(#arrSym)"' : ''}/>
+      <circle cx="${x1}" cy="${y1}" r="5" fill="${col}"/>${l.t === 'sym' ? '' : `<circle cx="${x2}" cy="${y2}" r="5" fill="${col}"/>`}
+      <g transform="translate(${lx} ${ly})"><rect x="${-(name.length * 7 + 10)}" y="-11" width="${name.length * 14 + 20}" height="22" rx="11" fill="${col}"/><text text-anchor="middle" y="5" fill="#fff">${esc(name)}</text></g>`;
+  }));
+  svg.innerHTML = `<defs><marker id="arrSym" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="${LINKC.sym}"/></marker></defs>` + out + badges;
+}
+let linkRaf = 0;
+const linkSoon = () => { cancelAnimationFrame(linkRaf); linkRaf = requestAnimationFrame(drawLinks); };
+document.addEventListener('scroll', linkSoon, true);
+addEventListener('resize', linkSoon);
+setInterval(() => { if (G) linkSoon(); }, 700);
+
+// ---------- 輪到誰：中央大字 ----------
+let flashKey = null, flashT = 0;
+function turnFlash() {
+  if (!G || G.phase === 'over' || G.pend) return;
+  const c = cur(), key = G.round + ':' + G.phase + ':' + c.id + ':' + (G.tn || 0);
+  if (key === flashKey) return;
+  if (phaseOpen() || !$('startFx').classList.contains('hide') || !$('diceFx').classList.contains('hide')) return;
+  flashKey = key;
+  const el = $('turnFlash'), mine = c.id === me;
+  el.innerHTML = `<b>${mine ? '輪到你！' : '輪到 ' + esc(c.name)}</b><span>${G.phase === 'dev' ? '演化階段：出一張牌或跳過' : '進食階段：' + (mine ? '點你的動物行動' : '進食中…')}</span>`;
+  el.style.setProperty('--pc', seat(c.id));
+  el.className = 'show' + (mine ? ' me' : '');
+  clearTimeout(flashT); flashT = setTimeout(() => { el.className = ''; }, mine ? 1300 : 900);
 }
 
 // ---------- 動作提示 ----------
-const EVI = { take: '🍎', attack: '🦖', kill: '💀', escape: '💨', tail: '🦎', mimic: '🎭', pirate: '🦅', trample: '🦬', burn: '🔥', hib: '💤', trait: '🧬', para: '🪲', animal: '🥚', pass: '✋', dead: '☠️', scav: '🦴' };
+const EVI = { auto: '⏭️', take: '🍎', attack: '🦖', kill: '💀', escape: '💨', tail: '🦎', mimic: '🎭', pirate: '🦅', trample: '🦬', burn: '🔥', hib: '💤', trait: '🧬', para: '🪲', animal: '🥚', pass: '✋', dead: '☠️', scav: '🦴' };
 let evSeen = null, flashes = {}, bannerQ = [], bannerT = 0;
 const fx = id => flashes[id] && flashes[id].until > Date.now() ? flashes[id].cls : '';
 function nameA(id) { const q = E.owner(G, id), a = id && E.animal(G, id); return q && a ? `${q.id === me ? '你' : q.name} 的動物 ${q.an.indexOf(a) + 1}` : '一隻動物'; }
@@ -379,6 +432,7 @@ function evText(e) {
     case 'pass': return e.ph === 'dev' ? `${who} 跳過演化` : `${who} 結束進食`;
     case 'dead': return `${who} 有 ${e.t} 隻動物滅絕`;
     case 'scav': return `${nA(e.a)} 腐食，得 1 個藍色食物`;
+    case 'auto': return `${who}：${e.t}，自動跳過${e.ph === 'dev' ? '演化' : '這回合的進食'}`;
   }
   return '';
 }
@@ -393,7 +447,7 @@ function events() {
     if (e.a) flashes[e.a] = { cls: bad ? 'fx-act' : 'fx-good', until: now + 2200 };
     if (e.t && typeof e.t === 'string') flashes[e.t] = { cls: 'fx-hit', until: now + 2200 };
     const mine = e.pid === me, hurtsMe = e.t && typeof e.t === 'string' && E.owner(G, e.t) && E.owner(G, e.t).id === me;
-    if (mine && !hurtsMe && !['attack', 'kill', 'escape', 'tail', 'mimic'].includes(e.k)) return;
+    if (mine && !hurtsMe && !['attack', 'kill', 'escape', 'tail', 'mimic', 'auto'].includes(e.k)) return;
     bannerQ.push({ txt: evText(e), ic: EVI[e.k] || '•', pc: seat(e.pid), warn: hurtsMe || (e.k === 'para' && E.owner(G, e.a) && E.owner(G, e.a).id === me) });
   });
   if (bannerQ.length > 4) bannerQ = bannerQ.slice(-4);
@@ -618,6 +672,7 @@ function descAct(a) {
   return ['確認', ''];
 }
 function play(a) {
+  if (a.type === 'take') return doPlay(a);
   const [t, d] = descAct(a);
   const back = () => { sel = null; render(); };
   $('sheetIn').innerHTML = `<div class="confirm"><span class="cq">？</span><h3>確定要${esc(t)}嗎？</h3><p>${esc(d)}</p></div>
@@ -903,4 +958,5 @@ if (hot) {
   hot.snapshot(() => (mode === 'local' && G ? { G } : {}));
   hot.ready(d => { if (d && d.G) { G = d.G; mode = 'local'; me = 'me'; startView(); } });
 }
+window.__oasis = { get G() { return G; }, render };
 }

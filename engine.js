@@ -105,6 +105,7 @@
     s.players.forEach(p => { p.passed = false; p.acts = []; });
     s.turn = s.first;
     log(s, `第 ${s.round} 回合：演化階段${s.final ? '（最後一回合）' : ''}`);
+    if (!devReady(s)) nextDev(s);
   }
 
   function err(m) { return { ok: false, err: m }; }
@@ -156,9 +157,22 @@
     nextDev(s);
     return OK;
   }
-  function nextDev(s) {
+  function autoPass(s, p, why) { p.passed = true; log(s, `${p.name}：${why}，自動跳過`, p); ev(s, 'auto', p.id, null, why); }
+  function devReady(s) {
+    const q = s.players[s.turn];
+    if (q.passed) return false;
+    if (!q.hand.length) { autoPass(s, q, '沒有手牌了'); return false; }
+    return true;
+  }
+  function nextDev(s, fromStart) {
     const n = s.players.length;
-    for (let k = 1; k <= n; k++) { const j = (s.turn + k) % n; if (!s.players[j].passed) { s.turn = j; return; } }
+    for (let k = fromStart ? 0 : 1; k <= n + (fromStart ? 0 : 0); k++) {
+      const j = (s.turn + k) % n;
+      if (s.players[j].passed) continue;
+      s.turn = j;
+      if (devReady(s)) return;
+    }
+    if (s.players.some(p => !p.passed)) return nextDev(s);
     startFeed(s);
   }
 
@@ -175,6 +189,7 @@
       p.an.forEach(a => { a.food = 0; a.blue = 0; a.hib = false; a.carnUsed = false; a.pirUsed = false; a.trUsed = false; a.mimUsed = false; a.poison = false; });
     });
     s.turn = s.first; s.mainDone = false;
+    if (!feedReady(s)) nextFeed(s);
   }
 
   // ---------- 得到食物（含溝通、合作連鎖） ----------
@@ -218,7 +233,7 @@
     return out;
   }
   function canTrample(s, p, a) {
-    return s.phase === 'feed' && has(a, 'trample') && a.trT !== s.tn && s.oasis > 0;
+    return s.phase === 'feed' && !s.mainDone && has(a, 'trample') && a.trT !== s.tn && s.oasis > 0;
   }
   function mainOpts(s, p) { return p.an.some(a => canTake(s, a) || canBurn(s, a) || targets(s, p, a).length); }
   function freeOpts(s, p) { return p.an.some(a => canHib(s, a) || pirTargets(s, a).length || canTrample(s, p, a)); }
@@ -264,7 +279,7 @@
   }
   function afterAction(s, p) {
     if (s.pend || s.phase !== 'feed') return;
-    if (s.mainDone && !freeOpts(s, p)) nextFeed(s);
+    if (s.mainDone) nextFeed(s);
   }
 
   // ---------- 防禦 ----------
@@ -337,13 +352,27 @@
     p.links = p.links.filter(l => l.a !== a.id && l.b !== a.id);
   }
 
-  function nextFeed(s) {
+  function feedWhy(s, p) {
+    if (!p.an.length) return '沒有動物';
+    if (p.an.every(a => full(a) && !space(a))) return '動物都吃飽了';
+    return '沒有可以做的動作';
+  }
+  function feedReady(s) {
+    const q = s.players[s.turn];
+    if (q.passed) return false;
+    if (!hasAction(s, q)) { autoPass(s, q, feedWhy(s, q)); return false; }
+    return true;
+  }
+  function nextFeed(s, fromStart) {
     s.mainDone = false; s.tn = (s.tn || 0) + 1;
     const n = s.players.length;
-    for (let k = 1; k <= n; k++) {
+    for (let k = fromStart ? 0 : 1; k <= n; k++) {
       const j = (s.turn + k) % n;
-      if (!s.players[j].passed) { s.turn = j; return; }
+      if (s.players[j].passed) continue;
+      s.turn = j;
+      if (feedReady(s)) return;
     }
+    if (s.players.some(p => !p.passed)) return nextFeed(s);
     endRound(s);
   }
 
